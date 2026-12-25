@@ -50,7 +50,7 @@ input[type=text],input[type=password],input[type=date]{display:block;width:100%;
 /* ---- 背景：星空 → 夕焼け → 海に沈む太陽（ポップアート調） ---- */
 :root{--sky:linear-gradient(#070b34 0%,#0d0f43 26%,#1a1258 44%,#4a1770 56%,#961b5e 67%,#c4262f 78%,#dd4620 89%,#e8621f 100%);--sb:env(safe-area-inset-bottom,0px)}
 body{background:#070b34}
-#app,#login{background:linear-gradient(#0b1038,#0b1038) bottom/100% var(--sb) no-repeat,url(stars.svg) top/100% auto no-repeat,url(sea.svg) center bottom var(--sb)/100% auto no-repeat,var(--sky)}
+#app,#login{background:linear-gradient(#0b1038,#0b1038) bottom/100% calc(var(--sb) + 1px) no-repeat,url(stars.svg) top/100% auto no-repeat,url(sea.svg) center bottom var(--sb)/100% auto no-repeat,var(--sky)}
 header{border-bottom:0}
 header .logo{color:#ffe03a;-webkit-text-stroke:4px #1a0f2e;paint-order:stroke fill;font-size:26px}
 nav h1{color:#fff;-webkit-text-stroke:4px #1a0f2e;paint-order:stroke fill;font-size:21px;font-weight:800}
@@ -60,7 +60,7 @@ footer{background:none;height:calc(78px + var(--sb));align-items:flex-start}
 #cam{margin-top:4px;border:3px solid #f7c873}
 #cal{margin-bottom:0}
 .d:disabled{opacity:1}
-.d>span{border:1.5px dashed #ffffffa8;background:none}
+.d>span{border:1.5px solid transparent;background:none}
 .d>span.me0{border:2px dashed #ffe03a}
 .d.no b{color:#fff;text-shadow:0 0 3px #1a0f2e,0 1px 2px #1a0f2e}
 .d.now{outline:3px solid #ffe03a}
