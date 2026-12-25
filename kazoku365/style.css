@@ -82,3 +82,9 @@ dialog.full{background:linear-gradient(#070b34,#4a1a7a 50%,#9c1b62 80%,#cf3037);
 .card .ph>div{min-height:120px;background:#f1ede2}.card .ph img{max-height:62vh}
 .card .ph p{margin:0;min-height:62px;padding:10px 4px 14px;display:grid;place-items:center;text-align:center;text-wrap:balance;overflow-wrap:anywhere;color:#2b2622;box-sizing:border-box}
 .card .hd{margin-bottom:7px}.card{margin-bottom:26px}
+/* 小窓と「閉じる」は、時計のまわり（iPhoneがぼかして押せない範囲）より必ず下に置く */
+:root{--st:calc(env(safe-area-inset-top,0px) + 38px)}
+dialog:not(.full):not(#login){top:var(--st);bottom:calc(var(--sb) + 10px);margin:auto;max-height:calc(100% - var(--st) - var(--sb) - 10px)}
+#set,#bulk{padding-top:0}#set .top,#bulk .top{position:sticky;top:0;z-index:1;margin:0 -18px 6px;padding:12px 18px 10px;background:var(--card)}
+#day{padding-top:0}#day .top{padding-top:var(--st);padding-bottom:6px}
+.top .dark{min-height:44px}
