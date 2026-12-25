@@ -1,5 +1,5 @@
 // 画面の部品だけを控えておく。写真やログインの通信には触らない。
-const C = 'shell-16', F = ['./', 'index.html', 'style.css', 'stars.svg', 'sea.svg', 'store.js', 'app.js', 'config.js', 'vendor/supabase.js', 'icon-192.png'];
+const C = 'shell-17', F = ['./', 'index.html', 'style.css', 'stars.svg', 'sea.svg', 'store.js', 'app.js', 'config.js', 'vendor/supabase.js', 'icon-192.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(F))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys()
   .then(k => Promise.all(k.filter(x => x.startsWith('shell-') && x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));

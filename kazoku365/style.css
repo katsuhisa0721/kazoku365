@@ -18,9 +18,9 @@ h1{font-size:19px;margin:0}h2{font-size:18px;margin:0}
 #cal::-webkit-scrollbar{display:none}
 .d{scroll-snap-align:start;position:relative;display:grid;grid-template-rows:repeat(3,minmax(0,1fr));gap:3px;width:100%;height:100%;min-height:0}
 .d>span{border:1px dashed var(--line);min-height:0;overflow:hidden;display:block}
-.d>span.p{border:2px solid #fff;box-shadow:0 1px 2px #0005;background:#e9e2cb}
+.d>span.p{border:0;box-shadow:0 1px 2px #0005;background:#e9e2cb}
 .d img{width:100%;height:100%;object-fit:cover;display:block}
-.d b{position:absolute;z-index:1;left:2px;top:0;font-size:14px;line-height:18px;padding:0 5px 5px;color:#fff;background:#c4604d;clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%)}
+.d b{position:absolute;z-index:1;left:0;top:0;font-size:14px;line-height:18px;padding:0 5px 5px;color:#fff;background:#c4604d;clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%)}
 .d b small{font-size:11px;margin-left:1px}.d.no b{background:none;color:#7d765f}
 .d.now{outline:2px solid var(--pink);outline-offset:-1px;border-radius:2px}
 footer{flex:none;height:calc(46px + env(safe-area-inset-bottom,0px));background:linear-gradient(#3a3734,#121110);display:flex;justify-content:center}
@@ -48,7 +48,7 @@ input[type=text],input[type=password],input[type=date]{display:block;width:100%;
 
 /* ---- 背景：星空 → 夕焼け → 海に沈む太陽（ポップアート調） ---- */
 :root{--sky:linear-gradient(#070b34 0%,#0d0f43 26%,#1a1258 44%,#4a1770 56%,#961b5e 67%,#c4262f 78%,#dd4620 89%,#e8621f 100%);--sb:env(safe-area-inset-bottom,0px)}
-body{background:#070b34}
+body{background:#0b1038}
 #app,#login{background:linear-gradient(#0b1038,#0b1038) bottom/100% calc(var(--sb) + 1px) no-repeat,url(stars.svg) top/100% auto no-repeat,url(sea.svg) center bottom var(--sb)/100% auto no-repeat,var(--sky)}
 header{border-bottom:0}
 header .logo{color:#ffe03a;-webkit-text-stroke:4px #1a0f2e;paint-order:stroke fill;font-size:26px}
