@@ -72,7 +72,7 @@ function drawDay() {
   $('dT').textContent = jd(day); $('dN').disabled = day >= today();
   const h = V().map(s => {
     const r = rec(day, s), own = s === me;
-    return `<section class="card"><div class="hd"><b>${esc(nm(s))}</b><span>${esc(r?.comment)}</span></div>` + (r ? `<div class="ph">${img(r.path, 0, nm(s) + 'の写真')}</div>${own ? `<div class="two"><button class="sub" data-a="edit">変更</button><button class="sub" data-a="del">${sure ? '本当に削除' : '削除'}</button></div><p class="err" id="dE"></p>` : ''}`
+    return `<section class="card"><div class="hd"><b>${esc(nm(s))}</b></div>` + (r ? `<div class="ph"><div>${img(r.path, 0, nm(s) + 'の写真')}</div><p>${esc(r.comment)}</p></div>${own ? `<div class="two"><button class="sub" data-a="edit">変更</button><button class="sub" data-a="del">${sure ? '本当に削除' : '削除'}</button></div><p class="err" id="dE"></p>` : ''}`
       : `<div class="none">${own ? '<button class="go" data-a="add">写真を追加</button>' : 'まだ写真がありません'}</div>`) + '</section>';
   }).join('');
   if (h !== lastDay) { lastDay = h; $('dL').innerHTML = h; fill($('dL')); }
