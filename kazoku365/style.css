@@ -88,3 +88,5 @@ dialog:not(.full):not(#login){top:var(--st);bottom:calc(var(--sb) + 10px);margin
 #set,#bulk{padding-top:0}#set .top,#bulk .top{position:sticky;top:0;z-index:1;margin:0 -18px 6px;padding:12px 18px 10px;background:var(--card)}
 #day{padding-top:0}#day .top{padding-top:var(--st);padding-bottom:6px}
 .top .dark{min-height:44px}
+/* 1日の画面は左右スワイプでめくる */
+#day{overflow-x:hidden;touch-action:pan-y pinch-zoom}#day h2{padding-left:74px}

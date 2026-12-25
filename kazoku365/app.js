@@ -69,7 +69,7 @@ $('cal').onclick = e => { const b = e.target.closest('button'); if (b && !b.disa
 let sure = false, lastDay = '';
 function openDay(d) { day = d; sure = false; lastDay = ''; drawDay(); if (!$('day').open) $('day').showModal(); $('day').scrollTop = 0; }
 function drawDay() {
-  $('dT').textContent = jd(day); $('dN').disabled = day >= today();
+  $('dT').textContent = jd(day);
   const h = V().map(s => {
     const r = rec(day, s), own = s === me;
     return `<section class="card"><div class="hd"><b>${esc(nm(s))}</b></div>` + (r ? `<div class="ph"><div>${img(r.path, 0, nm(s) + 'の写真')}</div><p>${esc(r.comment)}</p></div>${own ? `<div class="two"><button class="sub" data-a="edit">変更</button><button class="sub" data-a="del">${sure ? '本当に削除' : '削除'}</button></div><p class="err" id="dE"></p>` : ''}`
@@ -77,8 +77,38 @@ function drawDay() {
   }).join('');
   if (h !== lastDay) { lastDay = h; $('dL').innerHTML = h; fill($('dL')); }
 }
-const go = async n => { const d = add(day, n); if (d.slice(0, 7) !== ym()) await move(n); openDay(d); };
-$('dP').onclick = () => go(-1); $('dN').onclick = () => go(1);
+// 左右スワイプで、写真がある前後の日へめくる。月をまたいでも探す
+let flip = false;
+async function seek(n) {
+  const near = L => { const D = L.filter(r => V().includes(r.slot) && (n > 0 ? r.d > day : r.d < day)).map(r => r.d).sort(); return n > 0 ? D[0] : D[D.length - 1]; };
+  const here = near([...got.values()].filter(r => r.d.slice(0, 7) === ym())); if (here) return here;
+  const [y, m] = day.split('-').map(Number), a = n > 0 ? iso(new Date(y, m, 1)) : iso(new Date(y, m - 13, 1)), b = n > 0 ? today() : iso(new Date(y, m - 1, 0));
+  if (a > b) return; const L = await store.list(a, b), d = near(L); if (!d) return;
+  L.filter(r => r.d.slice(0, 7) === d.slice(0, 7)).forEach(r => got.set(r.d + '-' + r.slot, r)); return d;
+}
+const slide = (x, ms, o = 1) => { const c = $('dL').style; c.transition = ms ? `transform ${ms}ms ease-out,opacity ${ms}ms` : 'none'; c.transform = x ? `translateX(${x}px)` : ''; c.opacity = o; if (!ms) $('dL').offsetWidth; return new Promise(ok => setTimeout(ok, ms)); };
+async function turnDay(n) {
+  if (flip) return; flip = true; const w = $('day').clientWidth, from = day;
+  try {
+    const d = await seek(n).catch(() => null);
+    if (!d || !$('day').open || day !== from) { await slide(0, 200); return; }
+    const big = Promise.all(V().map(s => rec(d, s)).filter(Boolean).map(r => src(r.path).catch(() => {})));
+    await slide(-n * w, 170, .3); await Promise.race([big, new Promise(ok => setTimeout(ok, 500))]);
+    if (!$('day').open) return;
+    openDay(d); if (d.slice(0, 7) !== ym()) { Y = +d.slice(0, 4); M = +d.slice(5, 7); draw(); load(); }
+    await slide(n * w * .5, 0, .3); await slide(0, 190);
+  } finally { if (!$('day').open) slide(0, 0); flip = false; }
+}
+let tx = 0, ty = 0, hold = 0; // hold: 0=待ち 1=横めくり中 2=縦スクロールなど
+$('day').addEventListener('touchstart', e => { hold = flip || e.touches.length > 1 || (window.visualViewport?.scale || 1) > 1.05 ? 2 : 0; tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
+$('day').addEventListener('touchmove', e => {
+  const x = e.touches[0].clientX - tx, y = e.touches[0].clientY - ty;
+  if (!hold && Math.hypot(x, y) > 9) hold = Math.abs(x) > 1.3 * Math.abs(y) ? 1 : 2;
+  if (hold === 1) { if (e.cancelable) e.preventDefault(); slide(x, 0); }
+}, { passive: false });
+$('day').addEventListener('touchend', e => { if (hold !== 1) return; hold = 2; const x = e.changedTouches[0].clientX - tx; Math.abs(x) > 50 ? turnDay(x < 0 ? 1 : -1) : slide(0, 180); });
+$('day').addEventListener('touchcancel', () => { if (hold === 1) slide(0, 180); hold = 2; });
+$('day').addEventListener('keydown', e => { if (e.key === 'ArrowLeft') turnDay(-1); if (e.key === 'ArrowRight') turnDay(1); });
 $('dL').onclick = async e => {
   const a = e.target.dataset.a; if (!a) return; const r = rec(day, me);
   if (a === 'add') return pick(day);
