@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>かぞく365</title>
+<meta name="claude:search" content="A Japanese family photo calendar app. Three people each add one photo a day with a comment of up to 20 characters, and ten days of white-framed photos show per phone screen over a pop-art starry night, burning sunset and sea, with pink ribbon dates and a round camera button. Similar to the old My365 photo diary app.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#070b34">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="かぞく365">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kiwi+Maru:wght@500&display=swap">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<div id="app">
+  <header><b class="logo">かぞく365</b><button id="setB" class="dark">設定</button></header>
+  <nav><button id="prev" class="ar" aria-label="前の月"><svg viewBox="0 0 24 24"><path d="M17 3v18L5 12z"/></svg></button><h1 id="ttl"></h1><button id="next" class="ar" aria-label="次の月"><svg viewBox="0 0 24 24"><path d="M7 3v18l12-9z"/></svg></button></nav>
+  <div id="tabs" role="group" aria-label="表示する人"></div>
+  <p id="msg" role="status" hidden></p>
+  <main id="cal"></main>
+  <footer><button id="cam" aria-label="今日の写真を追加"><svg viewBox="0 0 32 32"><path d="M11 8l2-3h6l2 3h5a3 3 0 013 3v12a3 3 0 01-3 3H6a3 3 0 01-3-3V11a3 3 0 013-3z"/><circle cx="16" cy="17" r="6"/><circle cx="16" cy="17" r="3" class="in"/></svg></button></footer>
+</div>
+<input type="file" id="file" accept="image/*" hidden>
+
+<dialog id="login"><form id="lF"><b class="logo">かぞく365</b><label>家族のパスワード<input type="password" id="pw" autocomplete="current-password" required></label><p class="err" id="lE" role="alert"></p><button class="go">はじめる</button></form></dialog>
+
+<dialog id="who"><h2>この iPhone を使う人は？</h2><p>自分の写真だけを追加・変更できます。</p><div id="wL" class="col"></div></dialog>
+
+<dialog id="day" class="full"><div class="top"><button class="ar" id="dP" aria-label="前の日"><svg viewBox="0 0 24 24"><path d="M17 3v18L5 12z"/></svg></button><h2 id="dT"></h2><button class="ar" id="dN" aria-label="次の日"><svg viewBox="0 0 24 24"><path d="M7 3v18l12-9z"/></svg></button><button class="dark" data-x>閉じる</button></div><div id="dL"></div></dialog>
+
+<dialog id="edit"><h2 id="eT"></h2><img id="eI" alt="選んだ写真"><button id="eP" class="sub">写真を変える</button>
+<label>コメント（<span id="eN">0</span>/20文字）<input type="text" id="eC" autocomplete="off" enterkeyhint="done"></label><p class="err" id="eE" role="alert"></p>
+<div class="two"><button class="sub" id="eX">やめる</button><button class="go" id="eS">保存</button></div></dialog>
+
+<dialog id="bulk"><div class="top"><h2>過去の写真を追加</h2><button class="dark" data-x>閉じる</button></div>
+<p>撮影日を読み取って、その日に入れます。すでに自分の写真がある日は上書きしません。</p><label class="sub pick">写真を選ぶ<input type="file" id="bF" accept="image/*" multiple></label><div id="bL"></div><p id="bM" role="status"></p><button class="go" id="bS" hidden>この日付で追加</button></dialog>
+
+<dialog id="set"><div class="top"><h2>設定</h2><button class="dark" data-x>閉じる</button></div>
+<label>上の段の人<input type="text" id="n1" maxlength="10" autocomplete="off"></label><label>中の段の人<input type="text" id="n2" maxlength="10" autocomplete="off"></label><label>下の段の人<input type="text" id="n3" maxlength="10" autocomplete="off"></label>
+<p class="err" id="sE" role="alert"></p><button class="go" id="sS">名前を保存</button>
+<div id="sR"><p id="sW"></p><div class="col"><button class="sub" id="sC">使う人を変える</button><button class="sub" id="sB">過去の写真をまとめて追加</button></div>
+<h2>バックアップ</h2><p>3人の写真とコメントを、1つのZIPファイルにまとめます。</p><div class="two"><button class="sub" id="zM"></button><button class="sub" id="zY"></button></div><p id="zS" role="status"></p><button class="go" id="zG" hidden>ファイルを保存する</button>
+<button class="sub" id="sO">この iPhone からログアウト</button></div></dialog>
+
+<script src="config.js"></script><script src="vendor/supabase.js"></script><script src="store.js"></script><script src="app.js"></script>
+</body></html>

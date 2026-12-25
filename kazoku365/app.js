@@ -1,0 +1,227 @@
+{
+const $ = i => document.getElementById(i), S = [1, 2, 3], W = '日月火水木金土';
+const p2 = n => String(n).padStart(2, '0'), iso = t => t.getFullYear() + '-' + p2(t.getMonth() + 1) + '-' + p2(t.getDate()), today = () => iso(new Date());
+const dt = d => { const [y, m, x] = d.split('-').map(Number); return new Date(y, m - 1, x); }, add = (d, n) => { const t = dt(d); t.setDate(t.getDate() + n); return iso(t); };
+const jd = d => { const t = dt(d); return `${t.getMonth() + 1}月${t.getDate()}日（${W[t.getDay()]}）`; };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const len = s => window.Intl?.Segmenter ? [...new Intl.Segmenter('ja').segment(s)].length : [...s].length;
+const ls = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } };
+const why = e => {
+  const t = (e?.message || '') + (e?.code || '') + (e?.error || '');
+  if (e?.jp) return e.jp;
+  if (/invalid.*credentials/i.test(t)) return 'パスワードが違います。';
+  if (/23505/.test(t)) return 'この日はもう写真があります。';
+  if (/quota|exceeded|413/i.test(t)) return '保存できる容量がいっぱいの可能性があります。';
+  if (/rate limit|429/i.test(t)) return '続けて試したため止まりました。少し待ってからお試しください。';
+  return 'うまくいきませんでした。通信を確認して、もう一度お試しください。';
+};
+const say = t => { $('msg').textContent = t || (store.demo ? '見本です。追加した写真は閉じると消えます。' : ''); $('msg').hidden = !$('msg').textContent; };
+
+let names = {}, me = +ls.get('me') || 0, Y, M, day = '', got = new Map(), on = false;
+{ const t = new Date(); Y = t.getFullYear(); M = t.getMonth() + 1; }
+const rec = (d, s) => got.get(d + '-' + s), nm = s => names[s] || ['上の段', '中の段', '下の段'][s - 1], ym = () => Y + '-' + p2(M);
+
+// ---- 写真の表示（blob URL は使い回す）
+const urls = new Map();
+const src = (p, keep) => { if (!urls.has(p)) { const q = store.blob(p, keep).then(b => URL.createObjectURL(b)); q.catch(() => urls.delete(p)); urls.set(p, q); } return urls.get(p); };
+const forget = ps => ps.forEach(p => { urls.get(p)?.then(u => URL.revokeObjectURL(u)).catch(() => {}); urls.delete(p); });
+const fill = root => root.querySelectorAll('img[data-p]').forEach(im => src(im.dataset.p, im.dataset.k).then(u => { im.src = u; im.style.visibility = ''; }).catch(() => { im.alt = '読み込めません'; im.style.visibility = ''; }));
+const img = (p, keep, alt) => `<img data-p="${esc(p)}" ${keep ? 'data-k="1"' : ''} alt="${esc(alt || '')}" style="visibility:hidden">`;
+
+// 表示する人。0 はみんな
+let only = +ls.get('only') || 0; if (!S.includes(only)) only = 0;
+const V = () => only ? [only] : S;
+let last = '', shown = '';
+// その日を含む10日分（1〜10日、11〜20日、21日〜）の先頭へ動かす
+function toDay(i) { const b = $('cal').children[Math.min(20, Math.floor((i - 1) / 10) * 10)]; $('cal').scrollTop = b.offsetTop - $('cal').children[0].offsetTop; }
+function draw() {
+  const n = new Date(Y, M, 0).getDate(), t = today();
+  $('ttl').textContent = `${Y}年${M}月`; $('next').disabled = ym() >= t.slice(0, 7);
+  $('tabs').innerHTML = [0, ...S].map(s => `<button data-s="${s}" aria-pressed="${s === only}">${s ? esc(nm(s)) : 'みんな'}</button>`).join(''); $('cal').className = only ? 'one' : '';
+  let h = '';
+  for (let i = 1; i <= n; i++) {
+    const d = `${ym()}-${p2(i)}`, any = V().some(s => rec(d, s)), w = W[dt(d).getDay()];
+    h += `<button class="d${any ? '' : ' no'}${d === t ? ' now' : ''}" data-d="${d}" ${d > t ? 'disabled' : ''} aria-label="${i}日 ${w}曜日 写真${V().filter(s => rec(d, s)).length}枚"><b>${i}<small>${w}</small></b>` +
+      V().map(s => { const r = rec(d, s); return r ? `<span class="p">${img(r.thumb, 1)}</span>` : `<span${s === me && d === t ? ' class="me0"' : ''}></span>`; }).join('') + '</button>';
+  }
+  if (h !== last) { last = h; $('cal').innerHTML = h; fill($('cal')); if (shown !== ym()) { shown = ym(); toDay(shown === t.slice(0, 7) ? +t.slice(8) : 1); } }
+  if ($('day').open) drawDay();
+}
+let turn = 0;
+async function load() {
+  const k = ++turn, a = ym() + '-01', b = `${ym()}-${p2(new Date(Y, M, 0).getDate())}`;
+  try {
+    const L = await store.list(a, b); if (k !== turn) return;
+    for (const x of [...got.keys()]) if (x >= a && x.slice(0, 10) <= b) got.delete(x);
+    L.forEach(r => got.set(r.d + '-' + r.slot, r)); say(''); draw();
+  } catch (e) { if (k === turn) say('最新の写真を読み込めませんでした。通信を確認してください。'); }
+}
+const move = n => { const t = new Date(Y, M - 1 + n, 1); if (iso(t) > today()) return; Y = t.getFullYear(); M = t.getMonth() + 1; draw(); return load(); };
+$('prev').onclick = () => move(-1); $('next').onclick = () => move(1);
+function choose(s) { if (s === only) return; const pg = Math.round($('cal').scrollTop / ($('cal').clientHeight || 1)); only = s; ls.set('only', s || null); draw(); toDay(pg * 10 + 1); }
+$('tabs').onclick = e => { const b = e.target.closest('button'); if (b) choose(+b.dataset.s); };
+let sx = 0, sy = 0;
+$('cal').addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+$('cal').addEventListener('touchend', e => { const x = e.changedTouches[0].clientX - sx, y = e.changedTouches[0].clientY - sy; if (Math.abs(x) > 60 && Math.abs(x) > 2 * Math.abs(y)) { e.preventDefault(); move(x > 0 ? -1 : 1); } });
+$('cal').onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) openDay(b.dataset.d); };
+
+// ---- 1日の画面
+let sure = false, lastDay = '';
+function openDay(d) { day = d; sure = false; lastDay = ''; drawDay(); if (!$('day').open) $('day').showModal(); $('day').scrollTop = 0; }
+function drawDay() {
+  $('dT').textContent = jd(day); $('dN').disabled = day >= today();
+  const h = V().map(s => {
+    const r = rec(day, s), own = s === me;
+    return `<section class="card"><div class="hd"><b>${esc(nm(s))}</b><span>${esc(r?.comment)}</span></div>` + (r ? `<div class="ph">${img(r.path, 0, nm(s) + 'の写真')}</div>${own ? `<div class="two"><button class="sub" data-a="edit">変更</button><button class="sub" data-a="del">${sure ? '本当に削除' : '削除'}</button></div><p class="err" id="dE"></p>` : ''}`
+      : `<div class="none">${own ? '<button class="go" data-a="add">写真を追加</button>' : 'まだ写真がありません'}</div>`) + '</section>';
+  }).join('');
+  if (h !== lastDay) { lastDay = h; $('dL').innerHTML = h; fill($('dL')); }
+}
+const go = async n => { const d = add(day, n); if (d.slice(0, 7) !== ym()) await move(n); openDay(d); };
+$('dP').onclick = () => go(-1); $('dN').onclick = () => go(1);
+$('dL').onclick = async e => {
+  const a = e.target.dataset.a; if (!a) return; const r = rec(day, me);
+  if (a === 'add') return pick(day);
+  if (a === 'edit') return openEdit(day);
+  if (!sure) { sure = true; return drawDay(); }
+  e.target.disabled = true;
+  try { await store.remove(day, me); got.delete(day + '-' + me); sure = false; draw(); drop(r); } catch (x) { $('dE').textContent = why(x); e.target.disabled = false; }
+};
+
+// ---- 追加・変更
+async function shrink(f) {
+  const u = URL.createObjectURL(f), im = new Image();
+  try { im.src = u; await im.decode(); } catch { URL.revokeObjectURL(u); throw { jp: 'この写真は読み込めませんでした。' }; }
+  const w = im.naturalWidth, h = im.naturalHeight, mk = (A, B, a, q) => new Promise((ok, ng) => { const c = document.createElement('canvas'); c.width = A; c.height = B; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, A, B); g.drawImage(im, ...a, 0, 0, A, B); c.toBlob(b => { c.width = 0; b ? ok(b) : ng({ jp: 'この写真は変換できませんでした。' }); }, 'image/jpeg', q); });
+  const k = Math.min(1, 1600 / Math.max(w, h)), s = Math.min(w, h);
+  try { return [await mk(Math.round(w * k), Math.round(h * k), [0, 0, w, h], .8), await mk(480, 480, [(w - s) / 2, (h - s) / 2, s, s], .75)]; } finally { URL.revokeObjectURL(u); }
+}
+const drop = r => { const p = [r.path, r.thumb]; forget(p); return store.unlink(p).catch(() => {}); };
+async function save(d, f, comment, isNew) {
+  const s = me, [a, b] = await shrink(f), id = `${d.slice(0, 7)}/${d}-${s}-${Array.from(crypto.getRandomValues(new Uint8Array(6)), x => p2(x.toString(16))).join('')}`;
+  const r = { d, slot: s, path: id + '.jpg', thumb: id + '-s.jpg', comment };
+  try { await store.upload(r.path, a); await store.upload(r.thumb, b); await store.put(r, isNew); } catch (e) { drop(r); throw e; }
+  got.set(d + '-' + s, r);
+}
+let ed = '', eF = null, eU = '';
+function pick(d) { ed = d; $('file').value = ''; $('file').click(); }
+$('file').onchange = () => { const f = $('file').files[0]; if (!f) return; eF = f; if ($('edit').open) show(); else openEdit(ed, f); };
+function show() { URL.revokeObjectURL(eU); $('eI').src = eU = URL.createObjectURL(eF); }
+function openEdit(d, f) {
+  ed = d; eF = f || null; const r = rec(d, me); $('eT').textContent = jd(d); $('eC').value = r?.comment || ''; $('eI').removeAttribute('src');
+  if (f) show(); else if (r) src(r.path).then(u => { if (!eF && ed === d) $('eI').src = u; }).catch(() => {});
+  count(); $('edit').showModal();
+}
+function count() { const n = len($('eC').value.trim()); $('eN').textContent = n; $('eS').disabled = n > 20; $('eE').textContent = n > 20 ? 'コメントは20文字までです。' : ''; }
+$('eC').oninput = count; $('eP').onclick = () => pick(ed); $('eX').onclick = () => $('edit').close();
+let busy = false;
+$('eS').onclick = async () => {
+  const c = $('eC').value.trim(), d = ed, old = rec(d, me); busy = true; $('eS').disabled = $('eX').disabled = $('eP').disabled = true; $('eS').textContent = '保存中…';
+  try {
+    if (eF) { await save(d, eF, c, !old); if (old) drop(old); }
+    else if (old && old.comment !== c) { await store.comment(d, me, c); got.set(d + '-' + me, { ...old, comment: c }); }
+    $('edit').close(); draw();
+  } catch (e) { $('eE').textContent = why(e); if (/23505/.test(e?.code)) load(); }
+  busy = false; $('eS').disabled = $('eX').disabled = $('eP').disabled = false; $('eS').textContent = '保存';
+};
+$('cam').onclick = async () => {
+  if (!on) return; const t = today(); if (only && only !== me) choose(0); if (t.slice(0, 7) !== ym()) { Y = +t.slice(0, 4); M = +t.slice(5, 7); draw(); load(); }
+  toDay(+t.slice(8));
+  rec(t, me) ? openDay(t) : pick(t);
+};
+
+// ---- 過去の写真をまとめて追加（撮影日は写真のEXIFから）
+async function shot(f) {
+  const b = new Uint8Array(await f.arrayBuffer()), v = new DataView(b.buffer);
+  for (let i = b.indexOf(69); i >= 0 && i < b.length - 20; i = b.indexOf(69, i + 1)) {
+    if (b[i + 1] !== 120 || b[i + 2] !== 105 || b[i + 3] !== 102 || b[i + 4] || b[i + 5]) continue;
+    const o = i + 6, le = b[o] === 73 && b[o + 1] === 73; if (!le && !(b[o] === 77 && b[o + 1] === 77)) continue;
+    try {
+      const g = (p, tag) => { const n = v.getUint16(p, le); for (let k = 0; k < n; k++) if (v.getUint16(p + 2 + k * 12, le) === tag) return v.getUint32(p + 10 + k * 12, le); };
+      const sub = g(o + v.getUint32(o + 4, le), 0x8769), at = sub && g(o + sub, 0x9003); if (!at) continue;
+      const s = String.fromCharCode(...b.slice(o + at, o + at + 10)).replace(/:/g, '-'); if (/^(19|20)\d\d-\d\d-\d\d$/.test(s)) return s;
+    } catch {}
+  }
+  return '';
+}
+let list = [];
+$('sB').onclick = () => { $('set').close(); list = []; $('bF').value = ''; $('bM').textContent = ''; drawBulk(); $('bulk').showModal(); };
+$('bF').onchange = async () => {
+  list.forEach(x => URL.revokeObjectURL(x.u)); list = []; $('bM').textContent = '撮影日を読み取っています…';
+  for (const f of [...$('bF').files]) list.push({ f, u: URL.createObjectURL(f), d: await shot(f).catch(() => '') });
+  list.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0); drawBulk(); const n = list.filter(x => !x.d).length;
+  $('bM').textContent = n ? `${n}枚は撮影日が分かりませんでした。日付を選んでください。` : '';
+};
+function drawBulk() { $('bL').innerHTML = list.map((x, i) => `<div class="bk"><img src="${x.u}" alt=""><div><input type="date" data-i="${i}" max="${today()}" value="${x.d}" aria-label="日付">${x.e ? `<small>${esc(x.e)}</small>` : ''}</div><button data-r="${i}">外す</button></div>`).join(''); $('bS').hidden = !list.length; }
+$('bL').onchange = e => { const i = e.target.dataset.i; if (i) list[i].d = e.target.value; };
+$('bL').onclick = e => { const i = e.target.dataset.r; if (i && !busy) { URL.revokeObjectURL(list[i].u); list.splice(i, 1); drawBulk(); } };
+$('bS').onclick = async () => {
+  busy = true; $('bS').disabled = $('bF').disabled = true; const all = list, left = [];
+  for (const [i, x] of all.entries()) {
+    $('bM').textContent = `追加しています… ${i + 1}/${all.length}`; x.e = '';
+    try {
+      if (!x.d || x.d > today()) x.e = '日付を選んでください。';
+      else if ((await store.list(x.d, x.d)).some(r => r.slot === me)) x.e = 'この日はもう写真があります。';
+      else { await save(x.d, x.f, '', true); URL.revokeObjectURL(x.u); continue; }
+    } catch (e) { x.e = why(e); }
+    left.push(x);
+  }
+  const ok = all.length - left.length; list = left; busy = false; $('bS').disabled = $('bF').disabled = false; drawBulk(); draw();
+  $('bM').textContent = `${ok}枚を追加しました。` + (left.length ? `${left.length}枚は追加していません。` : '');
+};
+
+// ---- 設定
+function openSet() {
+  S.forEach(s => $('n' + s).value = names[s] || ''); $('sE').textContent = $('zS').textContent = ''; $('zG').hidden = true; $('sR').hidden = !me; $('sO').hidden = store.demo;
+  $('sW').textContent = me ? `この iPhone は「${nm(me)}」が使っています。` : ''; $('zM').textContent = `${Y}年${M}月`; $('zY').textContent = `${Y}年ぜんぶ`; $('set').showModal();
+}
+$('setB').onclick = () => on && openSet();
+$('sS').onclick = async () => {
+  const n = {}; S.forEach(s => n[s] = $('n' + s).value.trim()); if (S.some(s => !n[s])) { $('sE').textContent = '3人の名前を入れてください。'; return; }
+  $('sS').disabled = true; try { await store.saveNames(n); names = n; $('set').close(); draw(); if (!me) askWho(); } catch (e) { $('sE').textContent = why(e); } $('sS').disabled = false;
+};
+function askWho() { $('wL').innerHTML = S.map(s => `<button class="go" data-s="${s}">${esc(nm(s))}</button>`).join(''); $('who').showModal(); }
+$('sC').onclick = () => { $('set').close(); askWho(); };
+$('wL').onclick = e => { const s = +e.target.dataset.s; if (!s) return; me = s; ls.set('me', s); $('who').close(); draw(); };
+$('sO').onclick = async () => { await store.logout().catch(() => {}); ls.set('me', null); location.reload(); };
+
+// ---- バックアップ
+let zipF = null, zl;
+const lib = () => zl ??= new Promise((ok, ng) => { const s = document.createElement('script'); s.src = 'vendor/jszip.min.js'; s.onload = ok; s.onerror = () => { zl = null; ng({}); }; document.head.append(s); });
+async function zip(a, b, label) {
+  $('zM').disabled = $('zY').disabled = true; $('zG').hidden = true; $('zS').textContent = '準備しています…';
+  try {
+    const L = await store.list(a, b); if (!L.length) throw { jp: '保存する写真がありません。' };
+    await lib(); const z = new JSZip(), bad = []; let csv = '\ufeff日付,名前,コメント\r\n';
+    for (const [i, r] of L.entries()) {
+      $('zS').textContent = `まとめています… ${i + 1}/${L.length}`; const n = nm(r.slot);
+      try { z.file(`${r.slot}_${n.replace(/[\\/:*?"<>|]/g, '_')}/${r.d}.jpg`, await store.blob(r.path)); } catch { bad.push(`${r.d} ${n}`); }
+      csv += [r.d, n, r.comment || ''].map(x => '"' + x.replace(/"/g, '""') + '"').join() + '\r\n';
+    }
+    z.file('コメント.csv', csv); zipF = new File([await z.generateAsync({ type: 'blob' })], `kazoku365-${label}.zip`, { type: 'application/zip' });
+    $('zS').textContent = `${L.length - bad.length}枚をまとめました。` + (bad.length ? `${bad.length}枚は読み込めず、入っていません（${bad.join('、')}）。` : ''); $('zG').hidden = false;
+  } catch (e) { $('zS').textContent = why(e); }
+  $('zM').disabled = $('zY').disabled = false;
+}
+$('zM').onclick = () => zip(ym() + '-01', `${ym()}-${p2(new Date(Y, M, 0).getDate())}`, ym()); $('zY').onclick = () => zip(Y + '-01-01', Y + '-12-31', Y);
+$('zG').onclick = async () => {
+  if (navigator.canShare?.({ files: [zipF] })) { try { await navigator.share({ files: [zipF] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(zipF); a.download = zipF.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+};
+
+// ---- 起動
+document.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { if (!busy) b.closest('dialog').close(); });
+$('login').oncancel = e => e.preventDefault(); $('who').oncancel = e => { if (!me) e.preventDefault(); };
+$('set').onclose = () => { if (on && !Object.keys(names).length) openSet(); }; for (const i of ['edit', 'bulk']) $(i).oncancel = e => { if (busy) e.preventDefault(); };
+$('lF').onsubmit = async e => { e.preventDefault(); const b = e.submitter || $('lF').querySelector('button'); b.disabled = true; $('lE').textContent = ''; try { await store.login($('pw').value); $('pw').value = ''; $('login').close(); start(); } catch (x) { $('lE').textContent = why(x); } b.disabled = false; };
+async function start() {
+  draw(); say('読み込んでいます…');
+  try { names = await store.names(); } catch { say('つながりませんでした。通信を確認してください。もう一度つながると表示されます。'); return; }
+  on = true; await load(); if (!Object.keys(names).length) openSet(); else if (!me) askWho();
+}
+const fresh = async () => { if (document.hidden || busy || $('login').open) return; if (!on) { if (await store.loggedIn()) start(); return; } load(); };
+document.addEventListener('visibilitychange', fresh); window.addEventListener('online', fresh); setInterval(fresh, 60000);
+store.onLogout(() => { on = false; if (!$('login').open) $('login').showModal(); });
+draw(); store.loggedIn().then(y => y ? start() : $('login').showModal());
+if ('serviceWorker' in navigator && !store.demo) navigator.serviceWorker.register('sw.js').catch(() => {});
+}

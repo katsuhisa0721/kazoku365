@@ -1,0 +1,78 @@
+:root{color-scheme:light;--paper:#f6f0da;--card:#fffdf6;--ink:#26221c;--gold:#a87f1f;--pink:#e58a78;--green:#2f8f6b;--line:#cfc6a8;--dark:#2a2826}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;-webkit-text-size-adjust:100%}
+button{font:inherit;font-weight:600;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.3;cursor:default}.d:disabled{opacity:.6}:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.logo{font:500 24px/1 "Kiwi Maru","Hiragino Maru Gothic ProN",serif;color:var(--gold)}
+.dark{background:linear-gradient(#4a4642,#1f1d1b);color:#fff;border-radius:8px;min-height:36px;padding:0 14px;font-size:14px;flex:none}
+.ar{width:52px;height:44px;flex:none;display:grid;place-items:center}.ar svg{width:22px;fill:var(--green)}
+#app{height:100vh;height:100dvh;max-width:560px;margin:auto;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+header{position:relative;display:flex;align-items:center;justify-content:center;height:44px;flex:none;border-bottom:1px solid var(--line)}
+header .dark{position:absolute;right:8px}
+nav{display:flex;align-items:center;justify-content:space-between;height:40px;flex:none}
+h1{font-size:19px;margin:0}h2{font-size:18px;margin:0}
+#msg{margin:0 8px 4px;padding:6px 10px;font-size:13px;background:var(--card);border-radius:6px;flex:none}
+/* 横5日×縦2段＝1画面に10日。続きは上下にスクロール */
+#cal{flex:1;min-height:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:calc((100% - 8px)/2);gap:8px 5px;padding:0 6px;margin:3px 0 21px;overflow-y:auto;overscroll-behavior-y:contain;scroll-snap-type:y proximity;touch-action:pan-y;scrollbar-width:none}
+#cal::-webkit-scrollbar{display:none}
+.d{scroll-snap-align:start;position:relative;display:grid;grid-template-rows:repeat(3,minmax(0,1fr));gap:3px;width:100%;height:100%;min-height:0}
+.d>span{border:1px dashed var(--line);min-height:0;overflow:hidden;display:block}
+.d>span.p{border:2px solid #fff;box-shadow:0 1px 2px #0005;background:#e9e2cb}
+.d>span.me0{border-color:var(--pink)}
+.d img{width:100%;height:100%;object-fit:cover;display:block}
+.d b{position:absolute;z-index:1;left:2px;top:0;font-size:14px;line-height:18px;padding:0 5px 5px;color:#fff;background:#c4604d;clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%)}
+.d b small{font-size:11px;margin-left:1px}.d.no b{background:none;color:#7d765f}
+.d.now{outline:2px solid var(--pink);outline-offset:-1px;border-radius:2px}
+footer{flex:none;height:calc(46px + env(safe-area-inset-bottom,0px));background:linear-gradient(#3a3734,#121110);display:flex;justify-content:center}
+#cam{width:66px;height:66px;margin-top:-20px;border-radius:50%;background:radial-gradient(#4a4642,#161514);border:4px solid #f0b3a4;box-shadow:0 2px 6px #0007;display:grid;place-items:center;opacity:1}
+#cam svg{width:34px;fill:#fff}#cam circle{fill:#2a2826}#cam .in{fill:#fff}
+dialog{border:0;border-radius:14px;padding:18px;width:min(440px,calc(100vw - 24px));max-height:calc(100% - 24px);overflow-y:auto;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#1f1d1bb0}
+dialog.full,#login{width:100%;max-width:560px;height:100%;max-height:100%;border-radius:0;margin:0 auto;padding:calc(8px + env(safe-area-inset-top,0px)) 12px calc(20px + env(safe-area-inset-bottom,0px));background:var(--paper)}
+#login[open]{display:grid;place-items:center}#login form{width:min(300px,100%);text-align:center}#login .logo{font-size:40px;display:block;margin-bottom:32px}#login label{text-align:left}
+.top{display:flex;align-items:center;gap:4px;margin-bottom:10px}.top h2{flex:1}
+#day .top{position:sticky;top:0;background:var(--paper);z-index:1}#day h2{text-align:center;font-size:17px}#day .ar{width:44px}
+label{display:block;margin:12px 0;font-size:15px}
+input[type=text],input[type=password],input[type=date]{display:block;width:100%;min-height:46px;margin-top:4px;font:16px/1.4 inherit;font-size:16px;color:inherit;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+.go,.sub{display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;border-radius:10px;padding:6px 12px;font-weight:600;font-size:16px}
+.go{background:#b34f3d;color:#fff}.sub{background:#ece5cc}
+.col{display:grid;gap:8px}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.err{color:#a3271a;font-weight:600;margin:8px 0}.err:empty,#zS:empty,#bM:empty{display:none}
+.pick{position:relative;cursor:pointer;margin:0}.pick input{position:absolute;inset:0;opacity:0;width:100%}
+#eI{display:block;width:100%;max-height:44vh;object-fit:contain;margin:10px 0;background:#ece5cc}
+.card{margin:0 0 18px}.card .ph{border:6px solid #fff;box-shadow:0 1px 5px #0004;background:#e9e2cb;min-height:120px}.card .ph img{display:block;width:100%;max-height:70vh;object-fit:contain}
+.card .hd{display:flex;gap:10px;align-items:baseline;margin:0 2px 5px}.card .hd b{font-size:15px;flex:none}.card .hd span{overflow-wrap:anywhere}
+.card .none{border:2px dashed var(--line);padding:22px;text-align:center;color:#6c654f}.card .two{margin-top:8px}
+.bk{display:grid;grid-template-columns:60px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0}.bk img{width:60px;height:60px;object-fit:cover}.bk input{margin:0}.bk button{min-height:44px;padding:0 8px}.bk small{color:#a3271a}
+#sO,#zG{margin-top:20px}#sR h2{margin-top:24px}
+
+/* ---- 背景：星空 → 夕焼け → 海に沈む太陽（ポップアート調） ---- */
+:root{--sky:linear-gradient(#070b34 0%,#0d0f43 26%,#1a1258 44%,#4a1770 56%,#961b5e 67%,#c4262f 78%,#dd4620 89%,#e8621f 100%);--sb:env(safe-area-inset-bottom,0px)}
+body{background:#070b34}
+#app,#login{background:linear-gradient(#0b1038,#0b1038) bottom/100% var(--sb) no-repeat,url(stars.svg) top/100% auto no-repeat,url(sea.svg) center bottom var(--sb)/100% auto no-repeat,var(--sky)}
+header{border-bottom:0}
+header .logo{color:#ffe03a;-webkit-text-stroke:4px #1a0f2e;paint-order:stroke fill;font-size:26px}
+nav h1{color:#fff;-webkit-text-stroke:4px #1a0f2e;paint-order:stroke fill;font-size:21px;font-weight:800}
+nav .ar svg{fill:#ffe03a;stroke:#1a0f2e;stroke-width:2.5;paint-order:stroke fill;overflow:visible}
+header .dark{border:2px solid #ffe03a}
+footer{background:none;height:calc(78px + var(--sb));align-items:flex-start}
+#cam{margin-top:4px;border:3px solid #f7c873}
+#cal{margin-bottom:0}
+.d:disabled{opacity:1}
+.d>span{border:1.5px dashed #ffffffa8;background:none}
+.d>span.me0{border:2px dashed #ffe03a}
+.d.no b{color:#fff;text-shadow:0 0 3px #1a0f2e,0 1px 2px #1a0f2e}
+.d.now{outline:3px solid #ffe03a}
+#login form{background:var(--card);border:3px solid #1a0f2e;border-radius:16px;padding:28px 20px}
+dialog.full{background:linear-gradient(#070b34,#4a1a7a 50%,#9c1b62 80%,#cf3037);color:#fff}
+#day .top{background:#070b34;margin-inline:-12px;padding-inline:12px}#day .ar svg{fill:#ffe03a}
+.card .none{color:#fff;border-color:#ffffffa8}.card .sub{color:var(--ink)}.card .err{color:#ffe03a}
+
+/* ---- 表示する人の切り替え。1人だけのときは横2日×縦5段＝10日 ---- */
+#tabs{flex:none;display:flex;margin:0 8px 5px;border:1.5px solid #ffffff80;border-radius:19px;overflow:hidden;background:#070b3480}
+#tabs button{flex:1;height:34px;color:#fff;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
+#tabs [aria-pressed=true]{background:#ffe03a;color:#1a0f2e}
+#cal.one{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:calc((100% - 24px)/5);gap:6px}
+.one .d{grid-template-rows:minmax(0,1fr)}
+.one .d b{font-size:16px;line-height:21px}.one .d b small{font-size:12px}
