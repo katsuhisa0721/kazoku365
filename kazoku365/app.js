@@ -42,7 +42,7 @@ function draw() {
   for (let i = 1; i <= n; i++) {
     const d = `${ym()}-${p2(i)}`, any = V().some(s => rec(d, s)), w = W[dt(d).getDay()];
     h += `<button class="d${any ? '' : ' no'}${d === t ? ' now' : ''}" data-d="${d}" ${d > t ? 'disabled' : ''} aria-label="${i}日 ${w}曜日 写真${V().filter(s => rec(d, s)).length}枚"><b>${i}<small>${w}</small></b>` +
-      V().map(s => { const r = rec(d, s); return r ? `<span class="p">${img(r.thumb, 1)}</span>` : `<span${s === me && d === t ? ' class="me0"' : ''}></span>`; }).join('') + '</button>';
+      V().map(s => { const r = rec(d, s); return r ? `<span class="p">${img(r.thumb, 1)}</span>` : `<span></span>`; }).join('') + '</button>';
   }
   if (h !== last) { last = h; $('cal').innerHTML = h; fill($('cal')); if (shown !== ym()) { shown = ym(); toDay(shown === t.slice(0, 7) ? +t.slice(8) : 1); } }
   if ($('day').open) drawDay();
