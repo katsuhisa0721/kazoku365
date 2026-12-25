@@ -54,7 +54,7 @@ header{border-bottom:0}
 header .logo{color:#ffe03a;-webkit-text-stroke:4px #1a0f2e;paint-order:stroke fill;font-size:26px}
 nav h1{color:#fff;-webkit-text-stroke:4px #1a0f2e;paint-order:stroke fill;font-size:21px;font-weight:800}
 nav .ar svg{fill:#ffe03a;stroke:#1a0f2e;stroke-width:2.5;paint-order:stroke fill;overflow:visible}
-header .dark{border:2px solid #ffe03a}
+header .dark{border:2px solid #ffe03a;top:46px;right:56px;padding:0 9px;font-size:13px}
 footer{background:none;height:calc(78px + var(--sb));align-items:flex-start}
 #cam{margin-top:4px;border:3px solid #f7c873}
 #cal{margin-bottom:0}
