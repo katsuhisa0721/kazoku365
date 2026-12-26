@@ -21,6 +21,10 @@ function real() {
         out.push(...r); if (r.length < 1000) return out;
       }
     },
+    likes: async (a, b) => { // 1か月で最大186件
+      return ck(await sb.from('likes').select('d,slot,who').gte('d', a).lte('d', b));
+    },
+    like: async (d, slot, who, yes) => ck(yes ? await sb.from('likes').upsert({ d, slot, who }) : await sb.from('likes').delete().eq('d', d).eq('slot', slot).eq('who', who)),
     put: async (row, isNew) => ck(isNew ? await sb.from('photos').insert(row) : await sb.from('photos').upsert({ ...row, updated_at: new Date().toISOString() })),
     comment: async (d, slot, comment) => ck(await sb.from('photos').update({ comment, updated_at: new Date().toISOString() }).eq('d', d).eq('slot', slot)),
     remove: async (d, slot) => ck(await sb.from('photos').delete().eq('d', d).eq('slot', slot)),
@@ -71,11 +75,14 @@ function sample() {
      () => { sky(...pick(['#e8f0f4', '#f7efe6'], ['#dfe6d6', '#f3f0e2'], ['#e4dcec', '#f6eef2'])); R('#a87850', 0, 440, 600, 160); D('#fff', 'M300 420Q190 360 70 400V230Q190 190 300 250Q410 190 530 230V400Q410 360 300 420z'); L(pick('#5c86a8', '#7d9a5c', '#a8749a'), 14, 'M300 420Q190 360 70 400M300 420Q410 360 530 400'); L('#d0c8bc', 4, 'M300 250V416'); L('#b9b2a8', 6, 'M110 262Q190 240 262 272M110 296Q190 274 262 306M110 330Q190 308 262 340M338 272Q410 240 490 262M338 306Q410 274 490 296M338 340Q410 308 490 330'); R(pick('#d8604a', '#d9a03a', '#5f8f86'), 430, 440, 84, 96, 12); }][n % 12]();
     c.toBlob(ok, 'image/jpeg', .86);
   });
+  const hearts = new Set(); [...rows.values()].forEach((r, i) => { for (const who of [1, 2, 3]) if (who !== r.slot && (i + who) % 3 === 0) hearts.add(JSON.stringify({ d: r.d, slot: r.slot, who })); });
   let names = { 1: '父', 2: '母', 3: '子' };
   return {
     demo: true, loggedIn: async () => true, login: async () => {}, logout: async () => {}, onLogout() {},
     names: async () => names, saveNames: async n => { names = { ...n }; },
     list: async (a, b) => [...rows.values()].filter(r => r.d >= a && r.d <= b).sort((x, y) => x.d < y.d ? -1 : x.d > y.d ? 1 : x.slot - y.slot),
+    likes: async (a, b) => [...hearts].map(x => JSON.parse(x)).filter(r => r.d >= a && r.d <= b),
+    like: async (d, slot, who, yes) => { hearts[yes ? 'add' : 'delete'](JSON.stringify({ d, slot, who })); },
     put: async (r, isNew) => { if (isNew && rows.has(K(r.d, r.slot))) throw { code: '23505' }; rows.set(K(r.d, r.slot), r); },
     comment: async (d, s, comment) => { rows.set(K(d, s), { ...rows.get(K(d, s)), comment }); },
     remove: async (d, s) => { rows.delete(K(d, s)); },

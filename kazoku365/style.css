@@ -79,7 +79,7 @@ dialog.full{background:linear-gradient(#070b34,#4a1a7a 50%,#9c1b62 80%,#cf3037);
 #eC{font-size:18px}
 /* 1日の画面はポラロイド風。写真の下の白いところにコメント */
 .card .ph{border:0;background:#fffefa;padding:11px 11px 0;min-height:0;border-radius:2px;box-shadow:0 3px 12px #0007}
-.card .ph>div{min-height:120px;background:#f1ede2}.card .ph img{max-height:62vh}
+.card .ph>div:first-child{min-height:120px;background:#f1ede2}.card .ph img{max-height:62vh}
 .card .ph p{margin:0;min-height:62px;padding:10px 4px 14px;display:grid;place-items:center;text-align:center;text-wrap:balance;overflow-wrap:anywhere;color:#2b2622;box-sizing:border-box}
 .card .hd{margin-bottom:7px}.card{margin-bottom:26px}
 /* 小窓と「閉じる」は、時計のまわり（iPhoneがぼかして押せない範囲）より必ず下に置く */
@@ -90,3 +90,8 @@ dialog:not(.full):not(#login){top:var(--st);bottom:calc(var(--sb) + 10px);margin
 .top .dark{min-height:44px}
 /* 1日の画面は左右スワイプでめくる */
 #day{overflow-x:hidden;touch-action:pan-y pinch-zoom}#day h2{padding-left:74px}
+/* いいね */
+.lk{display:flex;align-items:center;gap:2px;min-height:44px;margin:-10px 0 0 -8px;padding-bottom:4px;color:#6b625a;font-size:13px}.lk:empty{display:none}
+.lk button,.lk i{width:44px;height:44px;flex:none;display:grid;place-items:center}.lk svg{width:26px;fill:none;stroke:#a89d92;stroke-width:1.9;stroke-linejoin:round}
+.lk .on svg{fill:#e8304a;stroke:#e8304a}.lk .pop svg{animation:pop .38s ease-out}
+@keyframes pop{0%{transform:scale(.6)}55%{transform:scale(1.4)}100%{transform:none}}

@@ -47,6 +47,7 @@ function draw() {
   if (h !== last) { last = h; $('cal').innerHTML = h; fill($('cal')); if (shown !== ym()) { shown = ym(); toDay(shown === t.slice(0, 7) ? +t.slice(8) : 1); } }
   if ($('day').open) drawDay();
 }
+let hearts = null; // 日付-段 → いいねした人。null は「いいね」がまだ使えないとき
 let turn = 0;
 async function load() {
   const k = ++turn, a = ym() + '-01', b = `${ym()}-${p2(new Date(Y, M, 0).getDate())}`;
@@ -54,6 +55,11 @@ async function load() {
     const L = await store.list(a, b); if (k !== turn) return;
     for (const x of [...got.keys()]) if (x >= a && x.slice(0, 10) <= b) got.delete(x);
     L.forEach(r => got.set(r.d + '-' + r.slot, r)); say(''); draw();
+    store.likes(a, b).then(H => {
+      if (k !== turn || busyLike) return; hearts ||= new Map();
+      for (const x of [...hearts.keys()]) if (x >= a && x.slice(0, 10) <= b) hearts.delete(x);
+      H.forEach(r => { const x = r.d + '-' + r.slot; hearts.set(x, (hearts.get(x) || new Set()).add(r.who)); }); drawLikes();
+    }).catch(() => {});
   } catch (e) { if (k === turn) say('最新の写真を読み込めませんでした。通信を確認してください。'); }
 }
 const move = n => { const t = new Date(Y, M - 1 + n, 1); if (iso(t) > today()) return; Y = t.getFullYear(); M = t.getMonth() + 1; draw(); return load(); };
@@ -72,10 +78,26 @@ function drawDay() {
   $('dT').textContent = jd(day);
   const h = V().map(s => {
     const r = rec(day, s), own = s === me;
-    return `<section class="card"><div class="hd"><b>${esc(nm(s))}</b></div>` + (r ? `<div class="ph"><div>${img(r.path, 0, nm(s) + 'の写真')}</div><p>${esc(r.comment)}</p></div>${own ? `<div class="two"><button class="sub" data-a="edit">変更</button><button class="sub" data-a="del">${sure ? '本当に削除' : '削除'}</button></div><p class="err" id="dE"></p>` : ''}`
+    return `<section class="card"><div class="hd"><b>${esc(nm(s))}</b></div>` + (r ? `<div class="ph"><div>${img(r.path, 0, nm(s) + 'の写真')}</div><p>${esc(r.comment)}</p><div class="lk" data-s="${s}"></div></div>${own ? `<div class="two"><button class="sub" data-a="edit">変更</button><button class="sub" data-a="del">${sure ? '本当に削除' : '削除'}</button></div><p class="err" id="dE"></p>` : ''}`
       : `<div class="none">${own ? '<button class="go" data-a="add">写真を追加</button>' : 'まだ写真がありません'}</div>`) + '</section>';
   }).join('');
   if (h !== lastDay) { lastDay = h; $('dL').innerHTML = h; fill($('dL')); }
+  drawLikes();
+}
+// ---- いいね。家族の写真のハートを押すと送る。もう一度押すと取り消す
+let busyLike = false;
+const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5C5.5 15.8 2.6 12.3 2.6 8.6 2.6 5.8 4.8 3.7 7.4 3.7c1.9 0 3.6 1.1 4.6 2.8 1-1.7 2.7-2.8 4.6-2.8 2.6 0 4.8 2.1 4.8 4.9 0 3.7-2.9 7.2-9.4 11.9z"/></svg>';
+function drawLikes() {
+  $('dL').querySelectorAll('.lk').forEach(b => {
+    const s = +b.dataset.s, W = hearts?.get(day + '-' + s) || new Set(), mine = W.has(me), who = S.filter(x => W.has(x)).map(x => esc(nm(x))).join('・');
+    const h = !hearts || (s === me && !W.size) ? '' : (s === me ? `<i class="on">${HEART}</i>` : `<button data-a="like" data-s="${s}" class="${mine ? 'on' : ''}" aria-pressed="${mine}" aria-label="いいね">${HEART}</button>`) + `<span>${who}</span>`;
+    if (b.innerHTML !== h) b.innerHTML = h;
+  });
+}
+async function like(s) {
+  if (busyLike || !me) return; busyLike = true; const d = day, k = d + '-' + s, W = hearts.get(k) || new Set(), yes = !W.has(me), set = v => { v ? W.add(me) : W.delete(me); hearts.set(k, W); if (day === d) drawLikes(); };
+  set(yes); if (yes) $('dL').querySelector(`.lk[data-s="${s}"] button`)?.classList.add('pop');
+  try { await store.like(d, s, me, yes); } catch { set(!yes); const n = $('dL').querySelector(`.lk[data-s="${s}"] span`); if (n && day === d) n.textContent = '送れませんでした。もう一度押してください。'; } finally { busyLike = false; }
 }
 // 左右スワイプで、写真がある前後の日へめくる。月をまたいでも探す
 let flip = false;
@@ -110,12 +132,13 @@ $('day').addEventListener('touchend', e => { if (hold !== 1) return; hold = 2; c
 $('day').addEventListener('touchcancel', () => { if (hold === 1) slide(0, 180); hold = 2; });
 $('day').addEventListener('keydown', e => { if (e.key === 'ArrowLeft') turnDay(-1); if (e.key === 'ArrowRight') turnDay(1); });
 $('dL').onclick = async e => {
-  const a = e.target.dataset.a; if (!a) return; const r = rec(day, me);
+  const q = e.target.closest('[data-a]'), a = q?.dataset.a; if (!a) return; const r = rec(day, me);
+  if (a === 'like') return like(+q.dataset.s);
   if (a === 'add') return pick(day);
   if (a === 'edit') return openEdit(day);
   if (!sure) { sure = true; return drawDay(); }
   e.target.disabled = true;
-  try { await store.remove(day, me); got.delete(day + '-' + me); sure = false; draw(); drop(r); } catch (x) { $('dE').textContent = why(x); e.target.disabled = false; }
+  try { await store.remove(day, me); got.delete(day + '-' + me); hearts?.delete(day + '-' + me); sure = false; draw(); drop(r); } catch (x) { $('dE').textContent = why(x); e.target.disabled = false; }
 };
 
 // ---- 追加・変更
