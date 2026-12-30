@@ -184,17 +184,17 @@ function comic(g, A, B) {
   const cl = x => x < 0 ? 0 : x > 1 ? 1 : x, st = (x, e, f) => { x = cl((x - e) / (f - e)); return x * x * (3 - 2 * x); }, R = v => Math.max(1, Math.round(v * z));
   const blur = blurrer(A, B);
   for (let k = 0; k < n * 4; k += 4) H[.299 * p[k] + .587 * p[k + 1] + .114 * p[k + 2] | 0]++;
-  const at = q => { let s = 0, v = 0; while (v < 255 && (s += H[v]) < n * q) v++; return v; }, lo = at(.01), hi = Math.max(at(.99), lo + 50), mid = cl((at(.5) - lo) / (hi - lo)), gm = Math.min(1.9, Math.max(.7, Math.log(.36) / Math.log(Math.min(.85, Math.max(.1, mid)))));
+  const at = q => { let s = 0, v = 0; while (v < 255 && (s += H[v]) < n * q) v++; return v; }, lo = at(.01), hi = Math.max(at(.99), lo + 50), mid = cl((at(.5) - lo) / (hi - lo)), gm = Math.min(2.2, Math.max(.8, Math.log(.31) / Math.log(Math.min(.85, Math.max(.1, mid)))));
   const C = [0, 1, 2].map(j => { const S = new Float32Array(n); for (let i = 0; i < n; i++) S[i] = p[i * 4 + j]; return blur(S, R(1)); }), L = new Float32Array(n);
   for (let i = 0; i < n; i++) L[i] = Math.pow(cl((.299 * C[0][i] + .587 * C[1][i] + .114 * C[2][i] - lo) / (hi - lo)), gm);
   const wide = blur(L, R(4)), O = [0, 1, 2].map(() => new Float32Array(n)), G = new Float32Array(n);
-  const dark = [[.05, .03, .16], [.02, .05, .17]], half = [[.62, .16, .46], [.12, .34, .72]], high = [[1, .86, .93], [.84, .97, 1]];
+  const dark = [[.09, .015, .21], [.015, .025, .2]], half = [[.44, .1, .62], [.13, .17, .66]], high = [[.98, .84, 1], [.82, .92, 1]];
   for (let y = 0, i = 0; y < B; y++) for (let x = 0; x < A; x++, i++) {
     const u = st(L[i], -.12, 1.08) * .55 + L[i] * .45, m = .299 * C[0][i] + .587 * C[1][i] + .114 * C[2][i] + 1, mx = Math.max(C[0][i], C[1][i], C[2][i]), sat = (mx - Math.min(C[0][i], C[1][i], C[2][i])) / (mx + 20);
-    const q = st(Math.abs(x / A - .5 + .12 * (y / B - .5)), .08, .42), a = st(u, .02, .46), b = st(u, .46, .98), warm = st((C[0][i] - C[2][i]) / (mx + 20), .1, .24) * st(C[0][i] - C[1][i], 4, 22), tint = (.8 - .62 * st(sat, .12, .5)) * (1 - .82 * warm), line = 1 - .8 * st(wide[i] - L[i], .035, .085);
+    const q = st(Math.abs(x / A - .5 + .12 * (y / B - .5)), .08, .42), a = st(u, .02, .46), b = st(u, .46, .98), warm = st((C[0][i] - C[2][i]) / (mx + 20), .1, .24) * st(C[0][i] - C[1][i], 4, 22), tint = Math.max((.94 - .5 * st(sat, .15, .6)) * (1 - .84 * warm), .8 * (1 - st(u, .08, .34))), line = 1 - .8 * st(wide[i] - L[i], .035, .085);
     for (let j = 0; j < 3; j++) {
       const mixq = P => P[1][j] + (P[0][j] - P[1][j]) * q, own = cl(u * (1 + .14 * warm) * (1 + (C[j][i] - m) / (m + 18) * 1.65)), ton = b > 0 ? mixq(half) + (mixq(high) - mixq(half)) * b : mixq(dark) + (mixq(half) - mixq(dark)) * a;
-      O[j][i] = (own + (ton - own) * tint + mixq(dark) * .55 * (1 - a)) * line;
+      O[j][i] = (own + (ton - own) * tint + mixq(dark) * .7 * (1 - a)) * line;
     }
     G[i] = st(u, .74, 1);
   }
@@ -204,7 +204,7 @@ function comic(g, A, B) {
     const f = (x / A - .5) * 2, d = Math.round(sh * (.45 + Math.abs(f)) * (f < 0 ? -1 : 1)), at2 = q => y * A + Math.min(A - 1, Math.max(0, x + q));
     const w = (2 + Math.cos((x + y) * c) + Math.cos((x - y) * c)) / 4, v = wide[i], q = st(Math.abs(f), .16, .84);
     const lit = .26 * st(w, .62, .8) * st(v, .05, .16) * (1 - st(v, .3, .44)), dk = 1 - .3 * st(w, .52, .7) * st(v, .34, .46) * (1 - st(v, .62, .8));
-    const k = i * 4, rgb = [O[0][at2(d)], O[1][i], O[2][at2(-d)]], dot = [.95 * q + .25 * (1 - q), .3 * q + .65 * (1 - q), .75 * q + 1 * (1 - q)], gl = [.95, .72 + .1 * (1 - q), 1];
+    const k = i * 4, rgb = [O[0][at2(d)], O[1][i], O[2][at2(-d)]], dot = [.75 * q + .25 * (1 - q), .2 * q + .4 * (1 - q), 1], gl = [.95, .72 + .1 * (1 - q), 1];
     for (let j = 0; j < 3; j++) { let o = cl(rgb[j]) * dk + lit * dot[j]; const s = .55 * glow[i] * gl[j]; o = 1 - (1 - cl(o)) * (1 - s); p[k + j] = 255 * o; }
   }
   g.putImageData(I, 0, 0);
