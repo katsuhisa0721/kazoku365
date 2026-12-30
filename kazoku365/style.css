@@ -97,7 +97,9 @@ dialog:not(.full):not(#login){top:var(--st);bottom:calc(var(--sb) + 10px);margin
 @keyframes pop{0%{transform:scale(.6)}55%{transform:scale(1.4)}100%{transform:none}}
 /* 写真の色 */
 #eI.sepia{filter:sepia(1)}
-.tone{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin-bottom:8px;border-radius:12px;background:#ece5cc}.tone button{min-height:44px;border-radius:9px}
+.tone{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;padding:4px;margin-bottom:8px;border-radius:12px;background:#ece5cc}.tone button{min-height:44px;border-radius:9px}
 .tone [aria-pressed=true]{background:#fff;box-shadow:0 1px 3px #0003}.tone [data-m="1"][aria-pressed=true]{background:#8a5a33;color:#fff}
 .note{margin:0 0 8px;font-size:13px}
 @media(max-height:700px){#eI{max-height:24vh}}
+#eI.wait{opacity:.35}.tone [data-m="2"][aria-pressed=true]{background:#1b1b1b;color:#fff}
+.tone button{font-size:14px;white-space:nowrap}.tone [data-m="3"][aria-pressed=true]{background:#d8232a;color:#ffe03a}

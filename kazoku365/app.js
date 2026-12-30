@@ -148,29 +148,73 @@ function brown(g, A, B) {
   for (let i = 0; i < p.length; i += 4) { const r = p[i], v = p[i + 1], b = p[i + 2]; p[i] = .393 * r + .769 * v + .189 * b; p[i + 1] = .349 * r + .686 * v + .168 * b; p[i + 2] = .272 * r + .534 * v + .131 * b; }
   g.putImageData(I, 0, 0);
 }
-async function shrink(f, sepia) {
+// マンガ風・アメコミ風にする。なめらかにして輪郭線を引き、暗さを数段に分けて点々を打つ。pop: アメコミ（色つき）
+function manga(g, A, B, pop) {
+  const I = g.getImageData(0, 0, A, B), p = I.data, n = A * B, z = Math.max(A, B) / 1280, L = new Float32Array(n), H = new Uint32Array(256);
+  for (let i = 0, k = 0; i < n; i++, k += 4) { L[i] = .299 * p[k] + .587 * p[k + 1] + .114 * p[k + 2]; H[L[i] | 0]++; }
+  // 明るさをそろえる（暗い写真でもつぶれないように）
+  const at = q => { let s = 0, v = 0; while (v < 255 && (s += H[v]) < n * q) v++; return v; }, lo = at(.01), hi = Math.max(at(.985), lo + 40), mid = Math.min(.85, Math.max(.15, (at(.5) - lo) / (hi - lo))), gm = Math.min(1.25, Math.max(.6, Math.log(.56) / Math.log(mid)));
+  for (let i = 0; i < n; i++) L[i] = Math.pow(Math.min(1, Math.max(0, (L[i] - lo) / (hi - lo))), gm);
+  const T = new Float32Array(n);
+  const blur = (S, r) => { // 箱ぼかし2回
+    const D = Float32Array.from(S), w = 2 * r + 1;
+    for (let q = 0; q < 2; q++) {
+      for (let y = 0; y < B; y++) { const o = y * A; let s = 0; for (let x = -r; x <= r; x++) s += D[o + Math.min(A - 1, Math.max(0, x))]; for (let x = 0; x < A; x++) { T[o + x] = s / w; s += D[o + Math.min(A - 1, x + r + 1)] - D[o + Math.max(0, x - r)]; } }
+      for (let x = 0; x < A; x++) { let s = 0; for (let y = -r; y <= r; y++) s += T[Math.min(B - 1, Math.max(0, y)) * A + x]; for (let y = 0; y < B; y++) { D[y * A + x] = s / w; s += T[Math.min(B - 1, y + r + 1) * A + x] - T[Math.max(0, y - r) * A + x]; } }
+    }
+    return D;
+  };
+  const R = v => Math.max(1, Math.round(v * z)), a = blur(L, R(1.2)), b = blur(L, R(4)), t = blur(L, R(3)), pitch = Math.max(5, 9 * z), c = Math.PI / pitch * Math.SQRT1_2 * 2;
+  const st = (x, e, f) => { x = Math.min(1, Math.max(0, (x - e) / (f - e))); return x * x * (3 - 2 * x); };
+  const C = pop && [0, 1, 2].map(j => { const S = new Float32Array(n); for (let i = 0; i < n; i++) S[i] = p[i * 4 + j]; return blur(S, R(2)); });
+  for (let y = 0, i = 0; y < B; y++) for (let x = 0; x < A; x++, i++) {
+    const line = 1 - st(b[i] - a[i], pop ? .03 : .022, pop ? .06 : .055), v = t[i], k = i * 4, w = (2 + Math.cos((x + y) * c) + Math.cos((x - y) * c)) / 4;
+    if (pop) { // 色は鮮やかに、明るさは5段に。中間の暗さには濃い色の点
+      const u = a[i], q = .3 + .28 * st(u, .2, .25) + .22 * st(u, .4, .45) + .13 * st(u, .6, .65) + .09 * st(u, .8, .85);
+      const e = v < .33 ? .55 : v < .52 ? .72 : v < .7 ? .84 : 2, dot = e > 1 ? 1 : 1 - .38 * st(w, e - .1, e + .1), ink = Math.min(line, st(v, .11, .17));
+      const m = .299 * C[0][i] + .587 * C[1][i] + .114 * C[2][i] + 1;
+      for (let j = 0; j < 3; j++) { const h = (C[j][i] - m) / (m + 25) * 1.75; p[k + j] = 14 + ink * Math.max(0, Math.min(241, 255 * q * dot * (1 + h) - 6)); }
+      continue;
+    }
+    let s = 1;
+    if (v < .62) { const ink = v < .3 ? .52 : v < .46 ? .32 : .16, e = 1 - ink; s = 1 - st(w, e - .12, e + .12); }
+    const o = Math.min(s, line, st(v, .13, .19)) * 238 + 17; p[k] = p[k + 1] = p[k + 2] = o;
+  }
+  g.putImageData(I, 0, 0);
+}
+async function shrink(f, tone, one) { // one: 大きい写真だけ作る（見本用）
   const u = URL.createObjectURL(f), im = new Image();
   try { im.src = u; await im.decode(); } catch { URL.revokeObjectURL(u); throw { jp: 'この写真は読み込めませんでした。' }; }
-  const w = im.naturalWidth, h = im.naturalHeight, mk = (A, B, a, q) => new Promise((ok, ng) => { const c = document.createElement('canvas'); c.width = A; c.height = B; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, A, B); g.drawImage(im, ...a, 0, 0, A, B); if (sepia) brown(g, A, B); c.toBlob(b => { c.width = 0; b ? ok(b) : ng({ jp: 'この写真は変換できませんでした。' }); }, 'image/jpeg', q); });
+  const w = im.naturalWidth, h = im.naturalHeight, mk = (A, B, a, q) => new Promise((ok, ng) => { const c = document.createElement('canvas'); c.width = A; c.height = B; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, A, B); g.drawImage(im, ...a, 0, 0, A, B); if (tone === 1) brown(g, A, B); if (tone > 1) manga(g, A, B, tone === 3); c.toBlob(b => { c.width = 0; b ? ok(b) : ng({ jp: 'この写真は変換できませんでした。' }); }, 'image/jpeg', q); });
   const k = Math.min(1, 1280 / Math.max(w, h)), s = Math.min(w, h);
-  try { return [await mk(Math.round(w * k), Math.round(h * k), [0, 0, w, h], .8), await mk(480, 480, [(w - s) / 2, (h - s) / 2, s, s], .75)]; } finally { URL.revokeObjectURL(u); }
+  try { return [await mk(Math.round(w * k), Math.round(h * k), [0, 0, w, h], tone > 1 ? .6 : .8), !one && await mk(480, 480, [(w - s) / 2, (h - s) / 2, s, s], .75)]; } finally { URL.revokeObjectURL(u); }
 }
 const drop = r => { const p = [r.path, r.thumb]; forget(p); return store.unlink(p).catch(() => {}); };
-async function save(d, f, comment, isNew, sepia) {
-  const s = me, [a, b] = await shrink(f, sepia), id = `${d.slice(0, 7)}/${d}-${s}-${Array.from(crypto.getRandomValues(new Uint8Array(6)), x => p2(x.toString(16))).join('')}`;
+async function save(d, f, comment, isNew, tone) {
+  const s = me, [a, b] = await shrink(f, tone), id = `${d.slice(0, 7)}/${d}-${s}-${Array.from(crypto.getRandomValues(new Uint8Array(6)), x => p2(x.toString(16))).join('')}`;
   const r = { d, slot: s, path: id + '.jpg', thumb: id + '-s.jpg', comment };
   try { await store.upload(r.path, a); await store.upload(r.thumb, b); await store.put(r, isNew); } catch (e) { drop(r); throw e; }
   got.set(d + '-' + s, r);
 }
-let ed = '', eF = null, eU = '', tone = 0;
-function paint(m) { tone = m; $('eM').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.m === m)); $('eI').classList.toggle('sepia', !!m); $('eH').hidden = !m || !!eF; }
+let ed = '', eF = null, eU = '', eB = '', mU = '', tone = 0, turnM = 0;
+function paint(m) { tone = m; preview(m); $('eM').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.m === m)); $('eI').classList.toggle('sepia', m === 1); $('eH').hidden = !m || !!eF; }
+// マンガ風・アメコミ風は実際に作って見せる。作っている間に選び直したら捨てる
+async function preview(m) {
+  const k = ++turnM, d = ed; $('eI').classList.remove('wait'); $('eE').textContent = ''; if (eB) $('eI').src = eB; if (m < 2) return;
+  $('eI').classList.add('wait');
+  try {
+    const r = rec(d, me), f = eF || (r && await store.blob(r.path)); await new Promise(ok => setTimeout(ok, 30)); if (!f || k !== turnM) return;
+    const [b] = await shrink(f, m, 1); if (k !== turnM) return;
+    URL.revokeObjectURL(mU); $('eI').src = mU = URL.createObjectURL(b);
+  } catch (e) { if (k === turnM) $('eE').textContent = why(e); } finally { if (k === turnM) $('eI').classList.remove('wait'); }
+}
 $('eM').onclick = e => { const b = e.target.closest('button'); if (b && !busy) paint(+b.dataset.m); };
 function pick(d) { ed = d; $('file').value = ''; $('file').click(); }
 $('file').onchange = () => { const f = $('file').files[0]; if (!f) return; eF = f; if ($('edit').open) show(); else openEdit(ed, f); };
-function show() { URL.revokeObjectURL(eU); $('eI').src = eU = URL.createObjectURL(eF); paint(tone); }
+function show() { URL.revokeObjectURL(eU); eB = eU = URL.createObjectURL(eF); paint(tone); }
 function openEdit(d, f) {
-  ed = d; eF = f || null; paint(0); const r = rec(d, me); $('eT').textContent = jd(d); $('eC').value = r?.comment || ''; $('eI').removeAttribute('src');
-  if (f) show(); else if (r) src(r.path).then(u => { if (!eF && ed === d) $('eI').src = u; }).catch(() => {});
+  ed = d; eF = f || null; eB = ''; paint(0); const r = rec(d, me); $('eT').textContent = jd(d); $('eC').value = r?.comment || ''; $('eI').removeAttribute('src');
+  if (f) show(); else if (r) src(r.path).then(u => { if (!eF && ed === d) { eB = u; if (tone < 2) $('eI').src = u; } }).catch(() => {});
   count(); $('edit').showModal();
 }
 function count() { const n = len($('eC').value.trim()); $('eN').textContent = n; $('eS').disabled = n > 20; $('eE').textContent = n > 20 ? 'コメントは20文字までです。' : ''; }
@@ -180,7 +224,7 @@ $('eS').onclick = async () => {
   const c = $('eC').value.trim(), d = ed, old = rec(d, me); busy = true; $('eS').disabled = $('eX').disabled = $('eP').disabled = true; $('eS').textContent = '保存中…';
   try {
     const f = eF || (tone && old ? await store.blob(old.path) : null);
-    if (f) { await save(d, f, c, !old, !!tone); if (old) drop(old); }
+    if (f) { await save(d, f, c, !old, tone); if (old) drop(old); }
     else if (old && old.comment !== c) { await store.comment(d, me, c); got.set(d + '-' + me, { ...old, comment: c }); }
     $('edit').close(); draw();
   } catch (e) { $('eE').textContent = why(e); if (/23505/.test(e?.code)) load(); }
