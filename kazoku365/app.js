@@ -142,26 +142,34 @@ $('dL').onclick = async e => {
 };
 
 // ---- 追加・変更
-async function shrink(f) {
+// セピア色にする。見本表示の CSS sepia(1) と同じ計算
+function brown(g, A, B) {
+  const I = g.getImageData(0, 0, A, B), p = I.data;
+  for (let i = 0; i < p.length; i += 4) { const r = p[i], v = p[i + 1], b = p[i + 2]; p[i] = .393 * r + .769 * v + .189 * b; p[i + 1] = .349 * r + .686 * v + .168 * b; p[i + 2] = .272 * r + .534 * v + .131 * b; }
+  g.putImageData(I, 0, 0);
+}
+async function shrink(f, sepia) {
   const u = URL.createObjectURL(f), im = new Image();
   try { im.src = u; await im.decode(); } catch { URL.revokeObjectURL(u); throw { jp: 'この写真は読み込めませんでした。' }; }
-  const w = im.naturalWidth, h = im.naturalHeight, mk = (A, B, a, q) => new Promise((ok, ng) => { const c = document.createElement('canvas'); c.width = A; c.height = B; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, A, B); g.drawImage(im, ...a, 0, 0, A, B); c.toBlob(b => { c.width = 0; b ? ok(b) : ng({ jp: 'この写真は変換できませんでした。' }); }, 'image/jpeg', q); });
+  const w = im.naturalWidth, h = im.naturalHeight, mk = (A, B, a, q) => new Promise((ok, ng) => { const c = document.createElement('canvas'); c.width = A; c.height = B; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, A, B); g.drawImage(im, ...a, 0, 0, A, B); if (sepia) brown(g, A, B); c.toBlob(b => { c.width = 0; b ? ok(b) : ng({ jp: 'この写真は変換できませんでした。' }); }, 'image/jpeg', q); });
   const k = Math.min(1, 1280 / Math.max(w, h)), s = Math.min(w, h);
   try { return [await mk(Math.round(w * k), Math.round(h * k), [0, 0, w, h], .8), await mk(480, 480, [(w - s) / 2, (h - s) / 2, s, s], .75)]; } finally { URL.revokeObjectURL(u); }
 }
 const drop = r => { const p = [r.path, r.thumb]; forget(p); return store.unlink(p).catch(() => {}); };
-async function save(d, f, comment, isNew) {
-  const s = me, [a, b] = await shrink(f), id = `${d.slice(0, 7)}/${d}-${s}-${Array.from(crypto.getRandomValues(new Uint8Array(6)), x => p2(x.toString(16))).join('')}`;
+async function save(d, f, comment, isNew, sepia) {
+  const s = me, [a, b] = await shrink(f, sepia), id = `${d.slice(0, 7)}/${d}-${s}-${Array.from(crypto.getRandomValues(new Uint8Array(6)), x => p2(x.toString(16))).join('')}`;
   const r = { d, slot: s, path: id + '.jpg', thumb: id + '-s.jpg', comment };
   try { await store.upload(r.path, a); await store.upload(r.thumb, b); await store.put(r, isNew); } catch (e) { drop(r); throw e; }
   got.set(d + '-' + s, r);
 }
-let ed = '', eF = null, eU = '';
+let ed = '', eF = null, eU = '', tone = 0;
+function paint(m) { tone = m; $('eM').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.m === m)); $('eI').classList.toggle('sepia', !!m); $('eH').hidden = !m || !!eF; }
+$('eM').onclick = e => { const b = e.target.closest('button'); if (b && !busy) paint(+b.dataset.m); };
 function pick(d) { ed = d; $('file').value = ''; $('file').click(); }
 $('file').onchange = () => { const f = $('file').files[0]; if (!f) return; eF = f; if ($('edit').open) show(); else openEdit(ed, f); };
-function show() { URL.revokeObjectURL(eU); $('eI').src = eU = URL.createObjectURL(eF); }
+function show() { URL.revokeObjectURL(eU); $('eI').src = eU = URL.createObjectURL(eF); paint(tone); }
 function openEdit(d, f) {
-  ed = d; eF = f || null; const r = rec(d, me); $('eT').textContent = jd(d); $('eC').value = r?.comment || ''; $('eI').removeAttribute('src');
+  ed = d; eF = f || null; paint(0); const r = rec(d, me); $('eT').textContent = jd(d); $('eC').value = r?.comment || ''; $('eI').removeAttribute('src');
   if (f) show(); else if (r) src(r.path).then(u => { if (!eF && ed === d) $('eI').src = u; }).catch(() => {});
   count(); $('edit').showModal();
 }
@@ -171,7 +179,8 @@ let busy = false;
 $('eS').onclick = async () => {
   const c = $('eC').value.trim(), d = ed, old = rec(d, me); busy = true; $('eS').disabled = $('eX').disabled = $('eP').disabled = true; $('eS').textContent = '保存中…';
   try {
-    if (eF) { await save(d, eF, c, !old); if (old) drop(old); }
+    const f = eF || (tone && old ? await store.blob(old.path) : null);
+    if (f) { await save(d, f, c, !old, !!tone); if (old) drop(old); }
     else if (old && old.comment !== c) { await store.comment(d, me, c); got.set(d + '-' + me, { ...old, comment: c }); }
     $('edit').close(); draw();
   } catch (e) { $('eE').textContent = why(e); if (/23505/.test(e?.code)) load(); }
