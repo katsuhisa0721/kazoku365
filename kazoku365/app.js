@@ -180,12 +180,47 @@ function manga(g, A, B) {
   }
   g.putImageData(I, 0, 0);
 }
+// 夜景を感動的に。空は深い夕暮れの色に沈め、明かりはあたたかく大きくにじませ、強い光には小さなきらめきを足す
+function night(g, A, B) {
+  const I = g.getImageData(0, 0, A, B), p = I.data, n = A * B, z = Math.max(A, B) / 1280, blur = blurrer(A, B), cl = x => x < 0 ? 0 : x > 1 ? 1 : x, st = (x, e, f) => { x = cl((x - e) / (f - e)); return x * x * (3 - 2 * x); }, R = v => Math.max(1, Math.round(v * z)), F = f => { const S = new Float32Array(n); for (let i = 0; i < n; i++) S[i] = f(i); return S; };
+  // 境目を残すぼかし
+  const keep = (S, r, e) => { const m = blur(S, r), q = blur(F(i => S[i] * S[i]), r), a = F(i => { const v = Math.max(0, q[i] - m[i] * m[i]); return v / (v + e); }), b = blur(F(i => m[i] * (1 - a[i])), r), c = blur(a, r); return F(i => c[i] * S[i] + b[i]); };
+  const Y = F(i => (.299 * p[i * 4] + .587 * p[i * 4 + 1] + .114 * p[i * 4 + 2]) / 255), L = keep(Y, R(2), .0005), U = blur(F(i => p[i * 4] / 255 - Y[i]), R(1.4)), V = blur(F(i => p[i * 4 + 2] / 255 - Y[i]), R(1.4)), base = keep(L, R(28), .004);
+  let mean = 0; for (let i = 0; i < n; i++) mean += base[i]; mean /= n; const up = Math.min(.95, Math.max(.55, .5 + mean));
+  const O = [0, 1, 2].map(() => new Float32Array(n)), G = [0, 1, 2].map(() => new Float32Array(n)), wide = blur(Y, R(9)), fine = blur(Y, R(2)), lamp = new Uint8Array(n), blue = F(i => st((V[i] - U[i]) / (L[i] + V[i] + .05), .05, .5)), near = blur(blue, R(10));
+  for (let i = 0; i < n; i++) {
+    const h = (i / A | 0) / B, warm = st(U[i] - V[i], .03, .2), spot = st(Y[i] - fine[i], .05, .14), sign = st(V[i] - U[i], .4, .58) * st(Y[i] - wide[i], .03, .12), cool = Math.max(blue[i], st(near[i], .08, .36) * (1 - warm) * st(Y[i], .3, .5) * (1 - st(Y[i], .82, .95)) * (1 - spot * st(Y[i], .74, .88))), b = base[i], even = cool * (1 - sign), lift = Math.pow(cl(b), up) * (1 - even) + Math.pow(cl(L[i]), up) * even, d = (L[i] - b) * (1 - even);
+    // 青い空ほど、上にいくほど深く沈める
+    let y = cl((lift + d * 1.45) * (1 - cool * (1 - .95 * sign) * st(L[i], .12, .5) * (.56 - .3 * st(h, .1, .6))));
+    y += .34 * (y * y * (3 - 2 * y) - y);
+    const k = Math.min(2.4, (y + .02) / (L[i] + .02)) * (1.3 + .35 * warm + .75 * cool), u = U[i] * k, v = V[i] * k, w = -(.299 * u + .114 * v) / .587, dk = 1 - st(y, .02, .4);
+    O[0][i] = y + u + .035 * warm * y + .1 * cool * y + .004 * dk; O[1][i] = y + w - .07 * cool * y - .006 * dk; O[2][i] = y + v + .03 * dk + .1 * cool * y;
+    // 光っている所だけを集める（明るい空は入れない）
+    const gap = (1 - Math.max(spot, warm)) * st(near[i], .02, .1); if (Math.max(spot, warm) > .35 && wide[i] < .7 && Y[i] - wide[i] > .16) lamp[i] = 1;
+    const s = (1 - gap) * (1 - .75 * st(wide[i], .6, .78)) * (st(Y[i] - wide[i], .1, .34) * st(Y[i], .5, .85) * (1 - .9 * cool) + .5 * st(Y[i], .8, 1) * (1 - st(wide[i], .62, .8)) * (1 - cool) * (1 - st(near[i], .1, .3) * (1 - st(Y[i], .82, .95))));
+    G[0][i] = s; G[1][i] = s * (.62 + .2 * (1 - warm)); G[2][i] = s * (.22 + .3 * (1 - warm));
+  }
+  const g1 = G.map(x => blur(x, R(3))), g2 = G.map(x => blur(x, R(13))), g3 = G.map(x => blur(x, R(46)));
+  for (let y = 0, i = 0; y < B; y++) for (let x = 0; x < A; x++, i++) {
+    const e = Math.hypot(x / A - .5, (y / B - .5) * .9), vg = 1 - .42 * st(e, .36, .74);
+    for (let j = 0; j < 3; j++) p[i * 4 + j] = 255 * (1 - (1 - cl(O[j][i] * vg)) * (1 - cl(.8 * g1[j][i])) * (1 - cl(1.75 * g2[j][i])) * (1 - cl(2.1 * g3[j][i])));
+  }
+  g.putImageData(I, 0, 0);
+  // きらめき。強い光を、離れた場所から順に選ぶ
+  const P = []; for (let i = 0; i < n; i++) if (g1[0][i] > .3 && Y[i] > .8 && lamp[i]) P.push(i); P.sort((a, b) => g1[0][b] - g1[0][a]);
+  const Q = [], apart = 33 * z; for (const i of P) { const x = i % A, y = i / A | 0; let o = 0; for (let t = 0; t < 16; t++) { const X = Math.round(x + Math.cos(t * Math.PI / 8) * 15 * z), W = Math.round(y + Math.sin(t * Math.PI / 8) * 15 * z); if (X < 0 || W < 0 || X >= A || W >= B || fine[W * A + X] < .62) o++; } if (o > 12 && Q.every(q => Math.hypot(q[0] - x, q[1] - y) > apart)) { Q.push([x, y, g1[0][i]]); if (Q.length > 74) break; } }
+  g.save(); g.globalCompositeOperation = 'lighter';
+  Q.forEach(([x, y, s], k) => { const r = (k % 9 === 0 ? 62 : k % 4 === 0 ? 36 : 12 + 3 * (k * 7 % 5)) * z * Math.min(1.1, .6 + s), w = (1.1 + r / z / 45) * z;
+    const D = g.createRadialGradient(x, y, 0, x, y, r * .5); D.addColorStop(0, 'rgba(255,236,190,.75)'); D.addColorStop(1, 'rgba(255,190,90,0)'); g.fillStyle = D; g.fillRect(x - r, y - r, r * 2, r * 2);
+    for (const [a, q] of [[0, 1], [Math.PI / 2, 1], [Math.PI / 4, .4], [-Math.PI / 4, .4]]) { g.save(); g.translate(x, y); g.rotate(a); const T = g.createLinearGradient(-r * q, 0, r * q, 0); T.addColorStop(0, 'rgba(255,214,140,0)'); T.addColorStop(.5, 'rgba(255,246,222,.9)'); T.addColorStop(1, 'rgba(255,214,140,0)'); g.fillStyle = T; g.beginPath(); g.moveTo(-r * q, 0); g.lineTo(0, -w); g.lineTo(r * q, 0); g.lineTo(0, w); g.fill(); g.restore(); } });
+  g.restore();
+}
 async function shrink(f, tone, one) { // one: 大きい写真だけ作る（見本用）
   const u = URL.createObjectURL(f), im = new Image();
   try { im.src = u; await im.decode(); } catch { URL.revokeObjectURL(u); throw { jp: 'この写真は読み込めませんでした。' }; }
-  const w = im.naturalWidth, h = im.naturalHeight, mk = (A, B, a, q) => new Promise((ok, ng) => { const c = document.createElement('canvas'); c.width = A; c.height = B; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, A, B); g.drawImage(im, ...a, 0, 0, A, B); if (tone === 1) brown(g, A, B); if (tone === 2) manga(g, A, B); c.toBlob(b => { c.width = 0; b ? ok(b) : ng({ jp: 'この写真は変換できませんでした。' }); }, 'image/jpeg', q); });
+  const w = im.naturalWidth, h = im.naturalHeight, mk = (A, B, a, q) => new Promise((ok, ng) => { const c = document.createElement('canvas'); c.width = A; c.height = B; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, A, B); g.drawImage(im, ...a, 0, 0, A, B); if (tone === 1) brown(g, A, B); if (tone === 2) manga(g, A, B); if (tone === 3) night(g, A, B); c.toBlob(b => { c.width = 0; b ? ok(b) : ng({ jp: 'この写真は変換できませんでした。' }); }, 'image/jpeg', q); });
   const k = Math.min(1, 1280 / Math.max(w, h)), s = Math.min(w, h);
-  try { return [await mk(Math.round(w * k), Math.round(h * k), [0, 0, w, h], tone > 1 ? .5 : .8), !one && await mk(480, 480, [(w - s) / 2, (h - s) / 2, s, s], .75)]; } finally { URL.revokeObjectURL(u); }
+  try { return [await mk(Math.round(w * k), Math.round(h * k), [0, 0, w, h], tone === 2 ? .5 : .8), !one && await mk(480, 480, [(w - s) / 2, (h - s) / 2, s, s], .75)]; } finally { URL.revokeObjectURL(u); }
 }
 const drop = r => { const p = [r.path, r.thumb]; forget(p); return store.unlink(p).catch(() => {}); };
 async function save(d, f, comment, isNew, tone) {
@@ -196,7 +231,7 @@ async function save(d, f, comment, isNew, tone) {
 }
 let ed = '', eF = null, eU = '', eB = '', mU = '', tone = 0, turnM = 0;
 function paint(m) { tone = m; preview(m); $('eM').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.m === m)); $('eI').classList.toggle('sepia', m === 1); $('eH').hidden = !m || !!eF; }
-// マンガ風は実際に作って見せる。作っている間に選び直したら捨てる
+// マンガ風・夜景は実際に作って見せる。作っている間に選び直したら捨てる
 async function preview(m) {
   const k = ++turnM, d = ed; $('eI').classList.remove('wait'); $('eE').textContent = ''; if (eB) $('eI').src = eB; if (m < 2) return;
   $('eI').classList.add('wait');
