@@ -168,55 +168,24 @@ function manga(g, A, B) {
   const at = q => { let s = 0, v = 0; while (v < 255 && (s += H[v]) < n * q) v++; return v; }, lo = at(.01), hi = Math.max(at(.985), lo + 40), mid = Math.min(.85, Math.max(.15, (at(.5) - lo) / (hi - lo))), gm = Math.min(1.25, Math.max(.6, Math.log(.56) / Math.log(mid)));
   for (let i = 0; i < n; i++) L[i] = Math.pow(Math.min(1, Math.max(0, (L[i] - lo) / (hi - lo))), gm);
   const blur = blurrer(A, B);
-  const R = v => Math.max(1, Math.round(v * z)), a = blur(L, R(1.2)), b = blur(L, R(4)), t = blur(L, R(3)), pitch = Math.max(5, 9 * z), c = Math.PI / pitch * Math.SQRT1_2 * 2;
+  const R = v => Math.max(1, Math.round(v * z)), a = blur(L, R(1.2)), b = blur(L, R(4)), t = blur(L, R(3)), far = blur(L, R(26)), pitch = Math.max(5, 9 * z), c = Math.PI / pitch * Math.SQRT1_2 * 2;
   const st = (x, e, f) => { x = Math.min(1, Math.max(0, (x - e) / (f - e))); return x * x * (3 - 2 * x); };
   // 輪郭線。上下左右に1点ずつ広げて太くする（小さい写真では控えめに）
   const E = new Float32Array(n), fat = Math.min(1, z * 1.1); for (let i = 0; i < n; i++) E[i] = st(b[i] - a[i], .022, .055);
   for (let y = 0, i = 0; y < B; y++) for (let x = 0; x < A; x++, i++) {
-    const line = 1 - Math.max(E[i], fat * Math.max(E[y * A + Math.max(0, x - 1)], E[y * A + Math.min(A - 1, x + 1)], E[Math.max(0, y - 1) * A + x], E[Math.min(B - 1, y + 1) * A + x])), v = t[i], k = i * 4, w = (2 + Math.cos((x + y) * c) + Math.cos((x - y) * c)) / 4;
+    const line = 1 - Math.max(E[i], fat * Math.max(E[y * A + Math.max(0, x - 1)], E[y * A + Math.min(A - 1, x + 1)], E[Math.max(0, y - 1) * A + x], E[Math.min(B - 1, y + 1) * A + x])), v = t[i] - .13 * st(far[i], .66, .95), k = i * 4, w = (2 + Math.cos((x + y) * c) + Math.cos((x - y) * c)) / 4;
     let s = 1;
-    if (v < .62) { const ink = v < .3 ? .52 : v < .46 ? .32 : .16, e = 1 - ink; s = 1 - st(w, e - .12, e + .12); }
+    if (v < .91) { const ink = v < .3 ? .54 : v < .48 ? .37 : v < .68 ? .22 : .11, e = 1 - ink; s = 1 - st(w, e - .12, e + .12); }
     const o = Math.min(s, line, st(v, .13, .19)) * 238 + 17; p[k] = p[k + 1] = p[k + 2] = o;
-  }
-  g.putImageData(I, 0, 0);
-}
-// アメコミ風にする。紺と赤紫の影・色ズレ・光のにじみ・点々の、夜の街のような色
-function comic(g, A, B) {
-  const I = g.getImageData(0, 0, A, B), p = I.data, n = A * B, z = Math.max(A, B) / 1280, H = new Uint32Array(256);
-  const cl = x => x < 0 ? 0 : x > 1 ? 1 : x, st = (x, e, f) => { x = cl((x - e) / (f - e)); return x * x * (3 - 2 * x); }, R = v => Math.max(1, Math.round(v * z));
-  const blur = blurrer(A, B);
-  for (let k = 0; k < n * 4; k += 4) H[.299 * p[k] + .587 * p[k + 1] + .114 * p[k + 2] | 0]++;
-  const at = q => { let s = 0, v = 0; while (v < 255 && (s += H[v]) < n * q) v++; return v; }, lo = at(.01), hi = Math.max(at(.99), lo + 50), mid = cl((at(.5) - lo) / (hi - lo)), gm = Math.min(2.2, Math.max(.8, Math.log(.31) / Math.log(Math.min(.85, Math.max(.1, mid)))));
-  const C = [0, 1, 2].map(j => { const S = new Float32Array(n); for (let i = 0; i < n; i++) S[i] = p[i * 4 + j]; return blur(S, R(1)); }), L = new Float32Array(n);
-  for (let i = 0; i < n; i++) L[i] = Math.pow(cl((.299 * C[0][i] + .587 * C[1][i] + .114 * C[2][i] - lo) / (hi - lo)), gm);
-  const wide = blur(L, R(4)), O = [0, 1, 2].map(() => new Float32Array(n)), G = new Float32Array(n);
-  const dark = [[.09, .015, .21], [.015, .025, .2]], half = [[.44, .1, .62], [.13, .17, .66]], high = [[.98, .84, 1], [.82, .92, 1]];
-  for (let y = 0, i = 0; y < B; y++) for (let x = 0; x < A; x++, i++) {
-    const u = st(L[i], -.12, 1.08) * .55 + L[i] * .45, m = .299 * C[0][i] + .587 * C[1][i] + .114 * C[2][i] + 1, mx = Math.max(C[0][i], C[1][i], C[2][i]), sat = (mx - Math.min(C[0][i], C[1][i], C[2][i])) / (mx + 20);
-    const q = st(Math.abs(x / A - .5 + .12 * (y / B - .5)), .08, .42), a = st(u, .02, .46), b = st(u, .46, .98), warm = st((C[0][i] - C[2][i]) / (mx + 20), .1, .24) * st(C[0][i] - C[1][i], 4, 22), tint = Math.max((.94 - .5 * st(sat, .15, .6)) * (1 - .84 * warm), .8 * (1 - st(u, .08, .34))), line = 1 - .8 * st(wide[i] - L[i], .035, .085);
-    for (let j = 0; j < 3; j++) {
-      const mixq = P => P[1][j] + (P[0][j] - P[1][j]) * q, own = cl(u * (1 + .14 * warm) * (1 + (C[j][i] - m) / (m + 18) * 1.65)), ton = b > 0 ? mixq(half) + (mixq(high) - mixq(half)) * b : mixq(dark) + (mixq(half) - mixq(dark)) * a;
-      O[j][i] = (own + (ton - own) * tint + mixq(dark) * .7 * (1 - a)) * line;
-    }
-    G[i] = st(u, .74, 1);
-  }
-  const glow = blur(G, R(16)), pitch = Math.max(4.5, 8 * z), c = Math.PI * 2 / pitch * Math.SQRT1_2, sh = 5 * z;
-  for (let y = 0, i = 0; y < B; y++) for (let x = 0; x < A; x++, i++) {
-    // 端にいくほど赤と青がずれる
-    const f = (x / A - .5) * 2, d = Math.round(sh * (.45 + Math.abs(f)) * (f < 0 ? -1 : 1)), at2 = q => y * A + Math.min(A - 1, Math.max(0, x + q));
-    const w = (2 + Math.cos((x + y) * c) + Math.cos((x - y) * c)) / 4, v = wide[i], q = st(Math.abs(f), .16, .84);
-    const lit = .26 * st(w, .62, .8) * st(v, .05, .16) * (1 - st(v, .3, .44)), dk = 1 - .3 * st(w, .52, .7) * st(v, .34, .46) * (1 - st(v, .62, .8));
-    const k = i * 4, rgb = [O[0][at2(d)], O[1][i], O[2][at2(-d)]], dot = [.75 * q + .25 * (1 - q), .2 * q + .4 * (1 - q), 1], gl = [.95, .72 + .1 * (1 - q), 1];
-    for (let j = 0; j < 3; j++) { let o = cl(rgb[j]) * dk + lit * dot[j]; const s = .55 * glow[i] * gl[j]; o = 1 - (1 - cl(o)) * (1 - s); p[k + j] = 255 * o; }
   }
   g.putImageData(I, 0, 0);
 }
 async function shrink(f, tone, one) { // one: 大きい写真だけ作る（見本用）
   const u = URL.createObjectURL(f), im = new Image();
   try { im.src = u; await im.decode(); } catch { URL.revokeObjectURL(u); throw { jp: 'この写真は読み込めませんでした。' }; }
-  const w = im.naturalWidth, h = im.naturalHeight, mk = (A, B, a, q) => new Promise((ok, ng) => { const c = document.createElement('canvas'); c.width = A; c.height = B; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, A, B); g.drawImage(im, ...a, 0, 0, A, B); if (tone === 1) brown(g, A, B); if (tone === 2) manga(g, A, B); if (tone === 3) comic(g, A, B); c.toBlob(b => { c.width = 0; b ? ok(b) : ng({ jp: 'この写真は変換できませんでした。' }); }, 'image/jpeg', q); });
+  const w = im.naturalWidth, h = im.naturalHeight, mk = (A, B, a, q) => new Promise((ok, ng) => { const c = document.createElement('canvas'); c.width = A; c.height = B; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, A, B); g.drawImage(im, ...a, 0, 0, A, B); if (tone === 1) brown(g, A, B); if (tone === 2) manga(g, A, B); c.toBlob(b => { c.width = 0; b ? ok(b) : ng({ jp: 'この写真は変換できませんでした。' }); }, 'image/jpeg', q); });
   const k = Math.min(1, 1280 / Math.max(w, h)), s = Math.min(w, h);
-  try { return [await mk(Math.round(w * k), Math.round(h * k), [0, 0, w, h], tone > 1 ? .6 : .8), !one && await mk(480, 480, [(w - s) / 2, (h - s) / 2, s, s], .75)]; } finally { URL.revokeObjectURL(u); }
+  try { return [await mk(Math.round(w * k), Math.round(h * k), [0, 0, w, h], tone > 1 ? .5 : .8), !one && await mk(480, 480, [(w - s) / 2, (h - s) / 2, s, s], .75)]; } finally { URL.revokeObjectURL(u); }
 }
 const drop = r => { const p = [r.path, r.thumb]; forget(p); return store.unlink(p).catch(() => {}); };
 async function save(d, f, comment, isNew, tone) {
@@ -227,7 +196,7 @@ async function save(d, f, comment, isNew, tone) {
 }
 let ed = '', eF = null, eU = '', eB = '', mU = '', tone = 0, turnM = 0;
 function paint(m) { tone = m; preview(m); $('eM').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.m === m)); $('eI').classList.toggle('sepia', m === 1); $('eH').hidden = !m || !!eF; }
-// マンガ風・アメコミ風は実際に作って見せる。作っている間に選び直したら捨てる
+// マンガ風は実際に作って見せる。作っている間に選び直したら捨てる
 async function preview(m) {
   const k = ++turnM, d = ed; $('eI').classList.remove('wait'); $('eE').textContent = ''; if (eB) $('eI').src = eB; if (m < 2) return;
   $('eI').classList.add('wait');
