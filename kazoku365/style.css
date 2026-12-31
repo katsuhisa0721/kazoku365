@@ -101,6 +101,8 @@ dialog:not(.full):not(#login){top:var(--st);bottom:calc(var(--sb) + 10px);margin
 .tone [aria-pressed=true]{background:#fff;box-shadow:0 1px 3px #0003}.tone [data-m="1"][aria-pressed=true]{background:#8a5a33;color:#fff}
 .note{margin:0 0 8px;font-size:13px}
 /* 写真が縮んで、「やめる」「保存」が必ず枠に入る */
-#edit[open]{display:flex;flex-direction:column}#edit>*{flex:none}#edit>#eI{flex:0 1 auto;min-height:80px}
+#edit[open]{display:flex;flex-direction:column}#edit>*{flex:none}#edit>#eI{flex:0 1 auto;min-height:80px;max-height:none}
+dialog#edit:not(.full):not(#login){bottom:12px;max-height:calc(100% - var(--st) - 12px);padding:12px 16px 16px}
+.eh{display:flex;align-items:center;justify-content:space-between;gap:10px}.eh h2{margin:0;outline:0}.eh .sub{width:auto;min-height:44px;font-size:14px;padding:4px 14px}
 #eI.wait{opacity:.35}.tone [data-m="2"][aria-pressed=true]{background:#1b1b1b;color:#fff}
 
