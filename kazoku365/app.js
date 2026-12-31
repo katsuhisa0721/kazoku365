@@ -31,26 +31,53 @@ const img = (p, keep, alt) => `<img data-p="${esc(p)}" ${keep ? 'data-k="1"' : '
 // 表示する人。0 はみんな
 let only = +ls.get('only') || 0; if (!S.includes(only)) only = 0;
 const V = () => only ? [only] : S;
-let last = '', shown = '';
-// その日を含む10日分（1〜10日、11〜20日、21日〜）の先頭へ動かす
-function toDay(i) { const b = $('cal').children[Math.min(20, Math.floor((i - 1) / 10) * 10)]; $('cal').scrollTop = b.offsetTop - $('cal').children[0].offsetTop; }
-function draw() {
-  const n = new Date(Y, M, 0).getDate(), t = today();
-  $('ttl').textContent = `${Y}年${M}月`; $('next').disabled = ym() >= t.slice(0, 7);
-  $('tabs').innerHTML = [0, ...S].map(s => `<button data-s="${s}" aria-pressed="${s === only}">${s ? esc(nm(s)) : 'みんな'}</button>`).join(''); $('cal').className = only ? 'one' : '';
-  let h = '';
-  for (let i = 1; i <= n; i++) {
-    const d = `${ym()}-${p2(i)}`, any = V().some(s => rec(d, s)), w = W[dt(d).getDay()];
-    h += `<button class="d${any ? '' : ' no'}${d === t ? ' now' : ''}" data-d="${d}" ${d > t ? 'disabled' : ''} aria-label="${i}日 ${w}曜日 写真${V().filter(s => rec(d, s)).length}枚"><b>${i}<small>${w}</small></b>` +
-      V().map(s => { const r = rec(d, s); return r ? `<span class="p">${img(r.thumb, 1)}</span>` : `<span></span>`; }).join('') + '</button>';
-  }
-  if (h !== last) { last = h; $('cal').innerHTML = h; fill($('cal')); if (shown !== ym()) { shown = ym(); toDay(shown === t.slice(0, 7) ? +t.slice(8) : 1); } }
-  if ($('day').open) drawDay();
+// カレンダーは月で区切らず、最初の写真の月から今日までが1本につながる。2026年12月1日を左端にそろえ、並びはずっと変わらない
+const ZERO = dt('2026-12-01'), idx = d => Math.round((dt(d) - ZERO) / 864e5), at = i => iso(new Date(2026, 11, 1 + i)), cal = $('cal'), cells = new Map(), html = new Map();
+const back = d => at(Math.floor(idx(d.slice(0, 7) + '-01') / 10) * 10);
+let from = back(add(today().slice(0, 7) + '-01', -1)), frame = '', atEnd = true, topD = '';
+const toEnd = () => { cal.scrollTop = 1e7; look(); };
+const toTop = d => { const c = cells.get(d); if (c) cal.scrollTop = c.offsetTop - cal.firstChild.offsetTop; look(); };
+// 見えている範囲の写真だけを表示する（何年分あっても重くならないように）
+const eye = new IntersectionObserver(L => L.forEach(e => {
+  if (!cells.has(e.target.dataset.d)) return;
+  if (e.isIntersecting) fill(e.target); else e.target.querySelectorAll('img[src]').forEach(m => { m.removeAttribute('src'); m.style.visibility = 'hidden'; });
+}), { root: cal, rootMargin: '120% 0px' });
+function cell(i, t) {
+  const d = at(i), [, m, x] = d.split('-').map(Number), any = V().some(s => rec(d, s)), w = W[dt(d).getDay()];
+  return `<button class="d${any ? '' : ' no'}${d === t ? ' now' : ''}" data-d="${d}" ${d > t ? 'disabled' : ''} aria-label="${m}月${x}日 ${w}曜日 写真${V().filter(s => rec(d, s)).length}枚"><b>${x === 1 ? m + '/1' : x}<small>${w}</small></b>` +
+    V().map(s => { const r = rec(d, s); return r ? `<span class="p">${img(r.thumb, 1)}</span>` : `<span></span>`; }).join('') + '</button>';
 }
+function draw() {
+  const t = today(), n = only ? 2 : 5; for (const k of got.keys()) if (k.slice(0, 10) < from) from = back(k.slice(0, 10));
+  $('tabs').innerHTML = [0, ...S].map(s => `<button data-s="${s}" aria-pressed="${s === only}">${s ? esc(nm(s)) : 'みんな'}</button>`).join(''); cal.className = only ? 'one' : '';
+  const a = idx(from), z = Math.ceil((idx(t) + 1) / n) * n, f = [a, z, only].join();
+  if (f !== frame) { // 日が増えた・人を切り替えた時だけ全部を作り直し、見ていた場所に戻す
+    const keep = topD, end = atEnd; frame = f; eye.disconnect(); cells.clear(); html.clear(); let h = '';
+    for (let i = a; i < z; i++) { const c = cell(i, t); html.set(at(i), c); h += c; }
+    cal.innerHTML = h; for (const c of cal.children) { cells.set(c.dataset.d, c); eye.observe(c); }
+    end || !keep ? toEnd() : toTop(keep);
+  } else for (let i = a; i < z; i++) {
+    const d = at(i), c = cell(i, t); if (html.get(d) === c) continue;
+    const o = cells.get(d); html.set(d, c); o.insertAdjacentHTML('afterend', c); const e = o.nextSibling; cells.set(d, e); eye.unobserve(o); o.remove(); eye.observe(e);
+  }
+  look(); if ($('day').open) drawDay();
+}
+// 今見えている場所から「◯年◯月」を決める。見えている最後の日（今日まで）の月
+function look() {
+  const n = only ? 2 : 5, C = cal.children; if (!C.length) return;
+  const y0 = C[0].offsetTop, step = C.length > n ? C[n].offsetTop - y0 : cal.clientHeight, row = Math.max(0, Math.round(cal.scrollTop / (step || 1)));
+  atEnd = cal.scrollTop >= cal.scrollHeight - cal.clientHeight - step * .4; topD = C[Math.min(C.length - 1, row * n)].dataset.d;
+  const e = C[Math.min(C.length - 1, row * n + 9)].dataset.d, l = e > today() ? today() : e;
+  Y = +l.slice(0, 4); M = +l.slice(5, 7); $('ttl').textContent = `${Y}年${M}月`; $('next').disabled = atEnd;
+}
+let wait = 0, area = '';
+const span = () => [add(topD, -15).slice(0, 7) + '-01', add(topD, 25)].map((d, i) => i ? iso(new Date(+d.slice(0, 4), +d.slice(5, 7), 0)) : d);
+cal.addEventListener('scroll', () => { look(); clearTimeout(wait); wait = setTimeout(() => { if (on && span().join() !== area) load(); }, 150); }, { passive: true });
+new ResizeObserver(() => { atEnd ? toEnd() : topD && toTop(topD); }).observe(cal);
 let hearts = null; // 日付-段 → いいねした人。null は「いいね」がまだ使えないとき
 let turn = 0;
 async function load() {
-  const k = ++turn, a = ym() + '-01', b = `${ym()}-${p2(new Date(Y, M, 0).getDate())}`;
+  const k = ++turn, [a, b] = span(); area = a + ',' + b;
   try {
     const L = await store.list(a, b); if (k !== turn) return;
     for (const x of [...got.keys()]) if (x >= a && x.slice(0, 10) <= b) got.delete(x);
@@ -60,11 +87,12 @@ async function load() {
       for (const x of [...hearts.keys()]) if (x >= a && x.slice(0, 10) <= b) hearts.delete(x);
       H.forEach(r => { const x = r.d + '-' + r.slot; hearts.set(x, (hearts.get(x) || new Set()).add(r.who)); }); drawLikes();
     }).catch(() => {});
-  } catch (e) { if (k === turn) say('最新の写真を読み込めませんでした。通信を確認してください。'); }
+  } catch (e) { if (k === turn) area = '', say('最新の写真を読み込めませんでした。通信を確認してください。'); }
 }
-const move = n => { const t = new Date(Y, M - 1 + n, 1); if (iso(t) > today()) return; Y = t.getFullYear(); M = t.getMonth() + 1; draw(); return load(); };
+// 前の月・次の月の1日へ動かす
+const move = n => { const d = iso(new Date(Y, M - 1 + n, 1)); if (d > today()) return toEnd(); if (d < from) { from = back(d); draw(); } toTop(d); };
 $('prev').onclick = () => move(-1); $('next').onclick = () => move(1);
-function choose(s) { if (s === only) return; const pg = Math.round($('cal').scrollTop / ($('cal').clientHeight || 1)); only = s; ls.set('only', s || null); draw(); toDay(pg * 10 + 1); }
+function choose(s) { if (s === only) return; only = s; ls.set('only', s || null); draw(); }
 $('tabs').onclick = e => { const b = e.target.closest('button'); if (b) choose(+b.dataset.s); };
 let sx = 0, sy = 0;
 $('cal').addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
@@ -103,7 +131,7 @@ async function like(s) {
 let flip = false;
 async function seek(n) {
   const near = L => { const D = L.filter(r => V().includes(r.slot) && (n > 0 ? r.d > day : r.d < day)).map(r => r.d).sort(); return n > 0 ? D[0] : D[D.length - 1]; };
-  const here = near([...got.values()].filter(r => r.d.slice(0, 7) === ym())); if (here) return here;
+  const here = near([...got.values()].filter(r => r.d.slice(0, 7) === day.slice(0, 7))); if (here) return here;
   const [y, m] = day.split('-').map(Number), a = n > 0 ? iso(new Date(y, m, 1)) : iso(new Date(y, m - 13, 1)), b = n > 0 ? today() : iso(new Date(y, m - 1, 0));
   if (a > b) return; const L = await store.list(a, b), d = near(L); if (!d) return;
   L.filter(r => r.d.slice(0, 7) === d.slice(0, 7)).forEach(r => got.set(r.d + '-' + r.slot, r)); return d;
@@ -117,7 +145,7 @@ async function turnDay(n) {
     const big = Promise.all(V().map(s => rec(d, s)).filter(Boolean).map(r => src(r.path).catch(() => {})));
     await slide(-n * w, 170, .3); await Promise.race([big, new Promise(ok => setTimeout(ok, 500))]);
     if (!$('day').open) return;
-    openDay(d); if (d.slice(0, 7) !== ym()) { Y = +d.slice(0, 4); M = +d.slice(5, 7); draw(); load(); }
+    openDay(d); draw(); const c = cells.get(d); if (c) { const y = c.offsetTop - cal.firstChild.offsetTop; if (y < cal.scrollTop - 9 || y + c.offsetHeight > cal.scrollTop + cal.clientHeight + 9) toTop(d); }
     await slide(n * w * .5, 0, .3); await slide(0, 190);
   } finally { if (!$('day').open) slide(0, 0); flip = false; }
 }
@@ -264,8 +292,7 @@ $('eS').onclick = async () => {
   busy = false; $('eS').disabled = $('eX').disabled = $('eP').disabled = false; $('eS').textContent = '保存';
 };
 $('cam').onclick = async () => {
-  if (!on) return; const t = today(); if (only && only !== me) choose(0); if (t.slice(0, 7) !== ym()) { Y = +t.slice(0, 4); M = +t.slice(5, 7); draw(); load(); }
-  toDay(+t.slice(8));
+  if (!on) return; const t = today(); if (only && only !== me) choose(0); draw(); toEnd();
   rec(t, me) ? openDay(t) : pick(t);
 };
 
@@ -356,7 +383,7 @@ $('lF').onsubmit = async e => { e.preventDefault(); const b = e.submitter || $('
 async function start() {
   draw(); say('読み込んでいます…');
   try { names = await store.names(); } catch { say('つながりませんでした。通信を確認してください。もう一度つながると表示されます。'); return; }
-  on = true; await load(); if (!Object.keys(names).length) openSet(); else if (!me) askWho();
+  on = true; const f = await store.first().catch(() => ''); if (f && f < from) { from = back(f); draw(); } await load(); if (!Object.keys(names).length) openSet(); else if (!me) askWho();
 }
 const fresh = async () => { if (document.hidden || busy || $('login').open) return; if (!on) { if (await store.loggedIn()) start(); return; } load(); };
 document.addEventListener('visibilitychange', fresh); window.addEventListener('online', fresh); setInterval(fresh, 60000);

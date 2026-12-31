@@ -21,6 +21,7 @@ function real() {
         out.push(...r); if (r.length < 1000) return out;
       }
     },
+    first: async () => ck(await sb.from('photos').select('d').order('d').limit(1))[0]?.d, // いちばん古い写真の日
     likes: async (a, b) => { // 1か月で最大186件
       return ck(await sb.from('likes').select('d,slot,who').gte('d', a).lte('d', b));
     },
@@ -81,6 +82,7 @@ function sample() {
     demo: true, loggedIn: async () => true, login: async () => {}, logout: async () => {}, onLogout() {},
     names: async () => names, saveNames: async n => { names = { ...n }; },
     list: async (a, b) => [...rows.values()].filter(r => r.d >= a && r.d <= b).sort((x, y) => x.d < y.d ? -1 : x.d > y.d ? 1 : x.slot - y.slot),
+    first: async () => [...rows.values()].map(r => r.d).sort()[0],
     likes: async (a, b) => [...hearts].map(x => JSON.parse(x)).filter(r => r.d >= a && r.d <= b),
     like: async (d, slot, who, yes) => { hearts[yes ? 'add' : 'delete'](JSON.stringify({ d, slot, who })); },
     put: async (r, isNew) => { if (isNew && rows.has(K(r.d, r.slot))) throw { code: '23505' }; rows.set(K(r.d, r.slot), r); },
