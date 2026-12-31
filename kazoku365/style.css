@@ -100,6 +100,7 @@ dialog:not(.full):not(#login){top:var(--st);bottom:calc(var(--sb) + 10px);margin
 .tone{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;margin-bottom:8px;border-radius:12px;background:#ece5cc}.tone button{min-height:44px;border-radius:9px}
 .tone [aria-pressed=true]{background:#fff;box-shadow:0 1px 3px #0003}.tone [data-m="1"][aria-pressed=true]{background:#8a5a33;color:#fff}
 .note{margin:0 0 8px;font-size:13px}
-#eI{max-height:clamp(120px,calc(100vh - 480px),44vh)} /* 縦長の写真でも「保存」が画面に入る高さ */
+/* 写真が縮んで、「やめる」「保存」が必ず枠に入る */
+#edit[open]{display:flex;flex-direction:column}#edit>*{flex:none}#edit>#eI{flex:0 1 auto;min-height:80px}
 #eI.wait{opacity:.35}.tone [data-m="2"][aria-pressed=true]{background:#1b1b1b;color:#fff}
 
