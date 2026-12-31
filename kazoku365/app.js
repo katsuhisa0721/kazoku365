@@ -170,8 +170,10 @@ function manga(g, A, B) {
   const blur = blurrer(A, B);
   const R = v => Math.max(1, Math.round(v * z)), a = blur(L, R(1.2)), b = blur(L, R(4)), t = blur(L, R(3)), pitch = Math.max(5, 9 * z), c = Math.PI / pitch * Math.SQRT1_2 * 2;
   const st = (x, e, f) => { x = Math.min(1, Math.max(0, (x - e) / (f - e))); return x * x * (3 - 2 * x); };
+  // 輪郭線。上下左右に1点ずつ広げて太くする（小さい写真では控えめに）
+  const E = new Float32Array(n), fat = Math.min(1, z * 1.1); for (let i = 0; i < n; i++) E[i] = st(b[i] - a[i], .022, .055);
   for (let y = 0, i = 0; y < B; y++) for (let x = 0; x < A; x++, i++) {
-    const line = 1 - st(b[i] - a[i], .022, .055), v = t[i], k = i * 4, w = (2 + Math.cos((x + y) * c) + Math.cos((x - y) * c)) / 4;
+    const line = 1 - Math.max(E[i], fat * Math.max(E[y * A + Math.max(0, x - 1)], E[y * A + Math.min(A - 1, x + 1)], E[Math.max(0, y - 1) * A + x], E[Math.min(B - 1, y + 1) * A + x])), v = t[i], k = i * 4, w = (2 + Math.cos((x + y) * c) + Math.cos((x - y) * c)) / 4;
     let s = 1;
     if (v < .62) { const ink = v < .3 ? .52 : v < .46 ? .32 : .16, e = 1 - ink; s = 1 - st(w, e - .12, e + .12); }
     const o = Math.min(s, line, st(v, .13, .19)) * 238 + 17; p[k] = p[k + 1] = p[k + 2] = o;
